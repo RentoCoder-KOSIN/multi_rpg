@@ -117,14 +117,22 @@ export default class NetworkManager {
 
         this.socket.on('connect', () => {
             console.log('Connected:', this.socket.id);
-            // 初回接続時はnewPlayerを送信する必要がある
+            // Socket.IO reconnects with a fresh server-side socket. Rooms and map
+            // membership are lost on disconnect, so join the current location again
+            // and receive a fresh currentEnemies snapshot.
             this._mapChanged = false;
 
-            // ロビーの場合はlobbyJoinを送信
-            if (mapKey === 'lobby') {
+            const activeMapKey = this.currentMapKey || mapKey;
+            if (activeMapKey === 'lobby') {
                 console.log('[NetworkManager] Emitting lobbyJoin!!');
                 this.socket.emit('lobbyJoin');
-                console.log("ko")
+            } else {
+                this.socket.emit('newPlayer', {
+                    x: this.scene.player?.x || 0,
+                    y: this.scene.player?.y || 0,
+                    mapKey: activeMapKey,
+                    ...this.getLocalStatsPayload()
+                });
             }
 
             if (onConnected) onConnected();
