@@ -119,7 +119,8 @@ export default class VirtualPadUI {
         this.joystickBase = this.scene.add.circle(cx, cy, 66, 0x236084, 0.18).setStrokeStyle(2, 0xc2ecff, 0.55);
         this.joystickInner = this.scene.add.circle(cx, cy, 45, 0x65b9df, 0.08).setStrokeStyle(1, 0xa9e5ff, 0.28);
         this.joystickHitTarget = this.scene.add.circle(cx, cy, 68, 0xffffff, 0)
-            .setInteractive(new Phaser.Geom.Circle(0, 0, 68), Phaser.Geom.Circle.Contains);
+            // Match the visible base edge; the transparent hit target must not extend past it.
+            .setInteractive(new Phaser.Geom.Circle(0, 0, 66), Phaser.Geom.Circle.Contains);
         this.joystickThumbGlow = this.scene.add.circle(cx, cy, 34, 0x5deaff, 0.2);
         this.joystickThumb = this.scene.add.circle(cx, cy, 25, 0x80eaff, 0.72).setStrokeStyle(2, 0xe8fbff, 0.92);
         this.joystickThumbHighlight = this.scene.add.circle(cx - 7, cy - 8, 7, 0xffffff, 0.48);
@@ -286,7 +287,8 @@ export default class VirtualPadUI {
         }
         btn.setName(name);
         btn.setSize(radius * 2, radius * 2);
-        btn.setInteractive(new Phaser.Geom.Circle(0, 0, radius + 5), Phaser.Geom.Circle.Contains);
+        // Match the visible outer glow so touch feedback and the clickable area share an edge.
+        btn.setInteractive(new Phaser.Geom.Circle(0, 0, radius + 6), Phaser.Geom.Circle.Contains);
         const idleAlpha = name === 'Basic attack' ? 0.78 : 0.3;
         this.actionButtons.push({ btn, bg, handlers, tint, idleAlpha });
         btn._buttonBg = bg;
