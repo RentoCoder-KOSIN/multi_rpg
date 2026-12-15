@@ -1,6 +1,6 @@
 /**
  * 共通スキル（全職業で使用可能）
- * ヒール、バフなど支援系スキル
+ * 各種バフなど支援系スキル。回復スキルは priestSkills.js に定義する。
  */
 import { defineSkill } from '../schema.js';
 
@@ -61,24 +61,4 @@ export const BUFF_SKILLS = {
         icon: '🐲',
         description: '味方の召喚獣を大幅に強化する。'
     }),
-    heal: defineSkill({
-        id: 'heal',
-        name: 'ヒール',
-        type: 'active',
-        cd: 3000,
-        mpCost: 15,
-        unlockCost: 40,
-        range: 150,
-        rangeType: 'circle',
-        targetType: 'party',
-        color: 0x00ff00,
-        icon: '💚',
-        description: '自分と周囲の味方のHPを回復する。',
-        // NOTE: this used to live as a top-level `heal: 50` field, but
-        // combat.js actually read `skill.heal` too — a mismatch with the
-        // old `healPower` field name meant the configured value here was
-        // never applied and it silently fell back to the default of 50.
-        // Now combat.js reads `skill.effect.healPower` and it actually works.
-        effect: { healPower: 50 }
-    })
 };

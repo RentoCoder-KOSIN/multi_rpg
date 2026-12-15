@@ -131,28 +131,9 @@ export function ensureVfxTextures(scene) {
 export function showHitEffect(scene, x, y, color = 0xffffff) {
     if (!areEffectsEnabled(scene)) return;
     ensureVfxTextures(scene);
-
-    const hitTex = scene.textures.exists('vfx_spark') ? 'vfx_spark' : 'water';
-    const hitEmitter = scene.add.particles(x, y, hitTex, {
-        speed: { min: 60, max: 180 },
-        scale: { start: 0.5, end: 0 },
-        alpha: { start: 1, end: 0 },
-        lifespan: 220,
-        blendMode: 'ADD',
-        tint: color,
-        quantity: 4
-    });
-    scene.time.delayedCall(220, () => hitEmitter.destroy());
-
-    // 中心の白光フラッシュ
-    const flash = scene.add.circle(x, y, 12, 0xffffff, 0.9);
-    scene.tweens.add({
-        targets: flash,
-        scale: 1.8,
-        alpha: 0,
-        duration: 120,
-        onComplete: () => flash.destroy()
-    });
+    pixelBurst(scene, x, y, color, 5, 24, 210, 3);
+    const flash = scene.add.rectangle(x, y, 8, 8, 0xffffff).setDepth(22);
+    scene.tweens.add({ targets: flash, scale: 0.25, alpha: 0, duration: 90, onComplete: () => flash.destroy() });
 }
 
 /**
@@ -287,10 +268,16 @@ export function applySkillEffect(scene, skillId, sourceUser, isRemote = false) {
         direction, vec, vertical, rot, lowSpec, lowSpecScale, skillColor
     };
 
+    // 技の形と動きで見分けられる専用シグネチャ。共通分類より先に再生する。
+    // パッシブは発動演出を持たず、効果発生時の戦闘側フィードバックに任せる。
+    if (skill.type === 'active' && playPixelSignature(ctx)) return;
+
     // 汎用パーティクル生成ヘルパー
     ctx.createBurst = (color, count = 10, speed = 100, tex = 'vfx_flare') => {
         const lifespan = lowSpec ? 250 : 450;
-        const qty = Math.max(1, Math.ceil(count * effectScale * remoteScale * lowSpecScale));
+        const configuredCount = skill.vfxOptions?.particleCount;
+        const baseCount = Number.isFinite(configuredCount) && configuredCount > 0 ? configuredCount * count / 15 : count;
+        const qty = Math.max(1, Math.ceil(baseCount * effectScale * remoteScale * lowSpecScale));
         const usedTex = scene.textures.exists(tex) ? tex : 'water';
         const emitter = scene.add.particles(startX, startY, usedTex, {
             speed: { min: -speed * effectScale, max: speed * effectScale },
@@ -323,6 +310,417 @@ export function applySkillEffect(scene, skillId, sourceUser, isRemote = false) {
     } else {
         ctx.createBurst(skillColor, 15, 120);
     }
+}
+
+// 低解像度の四角い粒子を直接描画し、既存の滑らかな光球だけに頼らない。
+function pixelBurst(scene, x, y, color, count = 8, spread = 44, duration = 360, size = 4) {
+    const objects = [];
+    for (let i = 0; i < count; i++) {
+        const angle = (Math.PI * 2 * i / count) + Phaser.Math.FloatBetween(-0.2, 0.2);
+        const distance = Phaser.Math.Between(Math.round(spread * 0.35), spread);
+        const px = scene.add.rectangle(x, y, size, size, color).setDepth(20);
+        objects.push(px);
+        scene.tweens.add({
+            targets: px,
+            x: x + Math.cos(angle) * distance,
+            y: y + Math.sin(angle) * distance,
+            alpha: 0,
+            scale: 0.25,
+            duration: duration + Phaser.Math.Between(-60, 60),
+            onComplete: () => px.destroy()
+        });
+    }
+    return objects;
+}
+
+function pixelRing(scene, x, y, radius, color, count = 12, duration = 380, size = 4) {
+    for (let i = 0; i < count; i++) {
+        const angle = (Math.PI * 2 * i) / count;
+        const dot = scene.add.rectangle(x, y, size, size, color).setDepth(19);
+        scene.tweens.add({
+            targets: dot,
+            x: x + Math.cos(angle) * radius,
+            y: y + Math.sin(angle) * radius,
+            alpha: 0,
+            duration,
+            onComplete: () => dot.destroy()
+        });
+    }
+}
+
+function pixelTrail(scene, x, y, vec, color, length = 5, gap = 9) {
+    for (let i = 1; i <= length; i++) {
+        const ghost = scene.add.rectangle(x - vec.x * i * gap, y - vec.y * i * gap, 7, 7, color, 0.7 - i * 0.1).setDepth(18);
+        scene.time.delayedCall(i * 35, () => {
+            if (!ghost.active) return;
+            scene.tweens.add({ targets: ghost, alpha: 0, scale: 0.4, duration: 160, onComplete: () => ghost.destroy() });
+        });
+    }
+}
+
+function playPixelSignature(ctx) {
+    const { scene, skillId, skill, startX, startY, vec, actualRange, effectScale, skillColor, lowSpec, isRemote } = ctx;
+    const tx = startX + vec.x * Math.min(actualRange, 210);
+    const ty = startY + vec.y * Math.min(actualRange, 210);
+    const density = (lowSpec ? 0.55 : 1) * (isRemote ? REMOTE_EFFECT_SCALE : 1);
+    const configuredCount = skill.vfxOptions?.particleCount;
+    const countScale = Number.isFinite(configuredCount) && configuredCount > 0 ? configuredCount / 15 : 1;
+    const count = n => Math.max(3, Math.round(n * density * countScale));
+    const shake = (duration = 100, intensity = 0.002) => {
+        if (!isRemote && !lowSpec && skill.vfxOptions?.shake !== false) {
+            scene.cameras.main.shake(duration, skill.vfxOptions?.shake === true ? intensity * 1.25 : intensity);
+        }
+    };
+
+    // 煙幕：四角い煙の塊が足元から広がり、視界を塞ぎ続けない短い演出。
+    if (skillId === 'smoke_bomb') {
+        for (let i = 0; i < count(9); i++) {
+            const smoke = scene.add.rectangle(startX + Phaser.Math.Between(-12, 12), startY + Phaser.Math.Between(-8, 8), 9, 7, i % 2 ? 0x64748b : 0x94a3b8, 0.8).setDepth(18);
+            scene.tweens.add({ targets: smoke, x: smoke.x + Phaser.Math.Between(-38, 38), y: smoke.y - Phaser.Math.Between(10, 30), scale: 2.2, alpha: 0, duration: 480, onComplete: () => smoke.destroy() });
+        }
+        pixelRing(scene, startX, startY, 46, 0x94a3b8, count(10), 300, 3);
+        return true;
+    }
+
+    // 召喚：地面の段階的なルーン輪と、召喚体が出現する位置への集束粒子。
+    if (['summon', 'mega_summon', 'demon_lord_summon', 'undead_knight_summon', 'beast_king_summon', 'great_spirit_summon'].includes(skillId)) {
+        const color = skillColor || 0x9370db;
+        pixelRing(scene, startX, startY, 34, color, count(12), 430, 3);
+        pixelRing(scene, startX, startY, 22, 0xffffff, count(8), 300, 2);
+        pixelBurst(scene, startX, startY, color, count(skillId === 'demon_lord_summon' ? 14 : 8), 38, 520, 4);
+        return true;
+    }
+
+    // 突撃命令：旗印のピクセルと前方へ走る指揮波。
+    if (skillId === 'command_attack') {
+        const flag = scene.add.rectangle(startX, startY - 22, 3, 22, 0xffd700).setDepth(20);
+        const pennant = scene.add.rectangle(startX + 6, startY - 28, 11, 7, 0xffd700).setDepth(20);
+        scene.tweens.add({ targets: [flag, pennant], alpha: 0, y: '-=8', duration: 450, onComplete: () => { flag.destroy(); pennant.destroy(); } });
+        pixelRing(scene, startX, startY, 55, 0xffd700, count(12), 380, 3);
+        return true;
+    }
+
+    // 支援系は強化内容ごとに輪郭を変える。範囲を覆わず、対象位置の短い合図に留める。
+    if (['attack_buff', 'defense_buff', 'speed_buff', 'summon_boost', 'heal', 'holy_radiance', 'blessing', 'benediction', 'purifying_ward', 'arcane_ward', 'fortress_aura', 'rune_shield', 'sanctuary', 'holy_sanctuary', 'guard', 'iron_defense', 'mana_shield', 'armor_reinforce', 'artisan_aura', 'overclock_forge', 'war_cry', 'spike_guard', 'primal_roar', 'wind_veil'].includes(skillId)) {
+        const targetColor = skillId === 'attack_buff' || skillId === 'benediction' ? 0xf97316
+            : ['defense_buff', 'arcane_ward', 'fortress_aura', 'rune_shield', 'guard', 'iron_defense', 'mana_shield', 'armor_reinforce', 'spike_guard'].includes(skillId) ? 0x60a5fa
+                : skillId === 'speed_buff' ? 0x67e8f9
+                    : skillId === 'purifying_ward' ? 0xe2e8f0 : (skillColor || 0x86efac);
+        const radius = Math.max(26, Math.min(actualRange * 0.35, 76));
+        const sides = ['guard', 'iron_defense', 'mana_shield', 'armor_reinforce', 'spike_guard', 'rune_shield'].includes(skillId) ? 8 : 14;
+        pixelRing(scene, startX, startY, radius, targetColor, count(sides), 520, 3);
+        if (['spike_guard', 'war_cry', 'primal_roar'].includes(skillId)) {
+            for (let i = 0; i < count(8); i++) {
+                const angle = i * Math.PI / 4;
+                const spike = scene.add.rectangle(startX + Math.cos(angle) * radius * 0.65, startY + Math.sin(angle) * radius * 0.65, 4, 14, targetColor).setRotation(angle).setDepth(20);
+                scene.tweens.add({ targets: spike, alpha: 0, scaleY: 0.4, duration: 380, onComplete: () => spike.destroy() });
+            }
+        }
+        pixelBurst(scene, startX, startY, targetColor, count(skillId === 'purifying_ward' ? 12 : 7), 34, 460, 3);
+        return true;
+    }
+
+    // 直線・扇状の飛翔体は形を分け、発射体と着弾の両方を短く見せる。
+    const projectileProfiles = {
+        fireball: { color: 0xff7a24, w: 9, h: 9, trail: 6, impact: 0xffb347 },
+        big_fireball: { color: 0xff4d1a, w: 15, h: 15, trail: 8, impact: 0xff6b22 },
+        ice_needle: { color: 0x9deaff, w: 4, h: 13, trail: 3, fan: 3, impact: 0x7dd3fc },
+        flame_lance: { color: 0xff6b22, w: 5, h: 18, trail: 7, impact: 0xffa63d },
+        dragon_breath: { color: 0xff5a1f, w: 10, h: 10, trail: 8, fan: 5, impact: 0xffa12e },
+        explosive_arrow: { color: 0xff9b21, w: 4, h: 15, trail: 4, impact: 0xff5a1f, explosion: true },
+        piercing_shot: { color: 0xe2e8f0, w: 3, h: 20, trail: 2, impact: 0xffffff },
+        headshot: { color: 0xff5757, w: 3, h: 24, trail: 2, impact: 0xffd166 },
+        multi_shot: { color: 0x84cc16, w: 3, h: 14, trail: 2, fan: 5, impact: 0xa3e635 },
+        gale_arrow: { color: 0x7dd3fc, w: 3, h: 16, trail: 4, impact: 0xbae6fd },
+        holy_arrow: { color: 0xfef3a5, w: 4, h: 15, trail: 5, impact: 0xffffff },
+        acid_spray: { color: 0x84cc16, w: 6, h: 9, trail: 4, fan: 3, impact: 0xa3e635 },
+        explosive_flask: { color: 0x84cc16, w: 7, h: 9, trail: 3, impact: 0xf97316, explosion: true },
+        spirit_bolt: { color: 0xd8b4fe, w: 8, h: 8, trail: 5, impact: 0xf0abfc },
+        spirit_lance: { color: 0xf0f9ff, w: 5, h: 18, trail: 5, impact: 0xc4b5fd },
+        curse_bolt: { color: 0x7e22ce, w: 7, h: 7, trail: 5, impact: 0xc084fc },
+        death_bolt: { color: 0x475569, w: 8, h: 8, trail: 5, impact: 0xa3e635 },
+        shadow_bolt: { color: 0x581c87, w: 8, h: 8, trail: 5, impact: 0xc084fc },
+        quick_draw: { color: 0xfef3c7, w: 3, h: 20, trail: 2, impact: 0xffd166 },
+        rapid_fire: { color: 0x86efac, w: 3, h: 12, trail: 2, fan: 3, impact: 0x4ade80 },
+        sonic_wave: { color: 0x67e8f9, w: 14, h: 5, trail: 5, impact: 0xa5f3fc },
+    };
+    const profile = projectileProfiles[skillId];
+    if (profile) {
+        const shots = profile.fan || 1;
+        for (let i = 0; i < shots; i++) {
+            const offset = shots === 1 ? 0 : (i - (shots - 1) / 2) * 0.16;
+            const angle = ctx.rot + offset;
+            const vx = Math.cos(angle), vy = Math.sin(angle);
+            const projectile = scene.add.rectangle(startX + vx * 16, startY + vy * 16, profile.w, profile.h, profile.color).setRotation(angle).setDepth(19);
+            const destX = startX + vx * actualRange;
+            const destY = startY + vy * actualRange;
+            for (let t = 1; t <= (lowSpec ? Math.max(2, profile.trail - 2) : profile.trail); t++) {
+                const dot = scene.add.rectangle(startX + vx * (t * 12), startY + vy * (t * 12), 3, 3, profile.color, 0.7).setDepth(18);
+                scene.time.delayedCall(100 + t * 22, () => { if (dot.active) scene.tweens.add({ targets: dot, alpha: 0, duration: 160, onComplete: () => dot.destroy() }); });
+            }
+            scene.tweens.add({ targets: projectile, x: destX, y: destY, duration: skillId === 'quick_draw' || skillId === 'headshot' ? 135 : 290, onComplete: () => {
+                projectile.destroy();
+                pixelBurst(scene, destX, destY, profile.impact, count(profile.explosion ? 12 : 5), profile.explosion ? 42 : 20, 320, 3);
+                if (profile.explosion) pixelRing(scene, destX, destY, 45, profile.impact, count(12), 350, 3);
+            } });
+        }
+        return true;
+    }
+
+    if (skillId === 'chain_lightning' || skillId === 'thunder_judgment') {
+        const hops = skillId === 'chain_lightning' ? 4 : 1;
+        let lastX = startX, lastY = startY;
+        for (let i = 1; i <= hops; i++) {
+            const nextX = startX + vec.x * (Math.min(actualRange, 180) * i / hops) + Phaser.Math.Between(-9, 9);
+            const nextY = startY + vec.y * (Math.min(actualRange, 180) * i / hops) + Phaser.Math.Between(-9, 9);
+            const bolt = scene.add.rectangle((lastX + nextX) / 2, (lastY + nextY) / 2, Math.hypot(nextX - lastX, nextY - lastY), 3, 0xfef08a).setRotation(Math.atan2(nextY - lastY, nextX - lastX)).setDepth(21);
+            scene.time.delayedCall((i - 1) * 65, () => {
+                if (!bolt.active) return;
+                scene.tweens.add({ targets: bolt, alpha: 0, scaleY: 2.6, duration: 180, onComplete: () => bolt.destroy() });
+                pixelBurst(scene, nextX, nextY, 0x67e8f9, count(5), 18, 240, 3);
+            });
+            lastX = nextX; lastY = nextY;
+        }
+        return true;
+    }
+
+    if (skillId === 'thunder_storm') {
+        const strikes = lowSpec ? 3 : 5;
+        for (let i = 0; i < strikes; i++) {
+            const px = startX + Phaser.Math.Between(-65, 65), py = startY + Phaser.Math.Between(-58, 58);
+            const bolt = scene.add.rectangle(px, py - 72, 4, 76, 0xfef08a).setDepth(21);
+            scene.time.delayedCall(i * 95, () => {
+                if (!bolt.active) return;
+                scene.tweens.add({ targets: bolt, alpha: 0, scaleX: 2, duration: 190, onComplete: () => bolt.destroy() });
+                pixelBurst(scene, px, py, 0x67e8f9, count(5), 20, 220, 3);
+            });
+        }
+        return true;
+    }
+
+    if (['dark_nova', 'abyss_storm', 'void_prison', 'wrath_of_the_fallen', 'blood_frenzy'].includes(skillId)) {
+        const color = skillId === 'blood_frenzy' ? 0xb91c1c : 0x7e22ce;
+        // 暗黒系は中心へ縮む粒子と角ばった外周で「吸引→解放」を表す。
+        for (let i = 0; i < count(12); i++) {
+            const angle = i * Math.PI * 2 / 12;
+            const x = startX + Math.cos(angle) * 64, y = startY + Math.sin(angle) * 64;
+            const fragment = scene.add.rectangle(x, y, 4, 4, color).setDepth(20);
+            scene.tweens.add({ targets: fragment, x: startX, y: startY, alpha: 0, duration: 230, onComplete: () => {
+                fragment.destroy();
+                pixelRing(scene, startX, startY, Math.min(actualRange * 0.4, 76), color, count(12), 320, 3);
+            } });
+        }
+        if (skillId === 'void_prison') {
+            for (let i = 0; i < 4; i++) {
+                const bar = scene.add.rectangle(tx, ty, 3, 48, 0xc084fc).setRotation(i * Math.PI / 4).setDepth(19);
+                scene.tweens.add({ targets: bar, alpha: 0, scaleY: 0.4, duration: 520, delay: i * 45, onComplete: () => bar.destroy() });
+            }
+        }
+        shake(skillId === 'abyss_storm' ? 160 : 90, skillId === 'abyss_storm' ? 0.004 : 0.002);
+        return true;
+    }
+
+    if (['judgment_light', 'exorcism', 'divine_judgment'].includes(skillId)) {
+        const pillar = scene.add.rectangle(tx, ty - 35, skillId === 'judgment_light' ? 10 : 6, 72, 0xfef3a5).setDepth(21);
+        scene.tweens.add({ targets: pillar, scaleX: 2.2, alpha: 0, duration: 350, onComplete: () => pillar.destroy() });
+        pixelRing(scene, tx, ty, Math.min(actualRange * 0.28, 54), 0xfacc15, count(12), 400, 3);
+        pixelBurst(scene, tx, ty, 0xffffff, count(8), 30, 420, 3);
+        return true;
+    }
+
+    if (['slash', 'heavy_slash', 'shield_bash', 'hammer_strike', 'guardian_slash', 'smite', 'holy_smash', 'sanctified_strike', 'vengeful_strike', 'dragon_god_slash'].includes(skillId)) {
+        const color = skillId === 'dragon_god_slash' ? 0xff7a24 : skillId === 'smite' || skillId === 'holy_smash' || skillId === 'sanctified_strike' ? 0xfef08a : skillColor;
+        const blade = scene.add.rectangle(tx, ty, skillId === 'heavy_slash' || skillId === 'dragon_god_slash' ? 62 : 42, skillId === 'heavy_slash' ? 7 : 4, color).setRotation(ctx.rot - 0.58).setDepth(20);
+        scene.tweens.add({ targets: blade, angle: blade.angle + 70, scaleX: 1.15, alpha: 0, duration: skillId === 'heavy_slash' ? 250 : 175, onComplete: () => blade.destroy() });
+        pixelBurst(scene, tx, ty, color, count(skillId === 'heavy_slash' || skillId === 'dragon_god_slash' ? 10 : 5), 28, 290, 3);
+        if (['heavy_slash', 'shield_bash', 'hammer_strike', 'dragon_god_slash'].includes(skillId)) pixelRing(scene, tx, ty, 35, color, count(10), 280, 3);
+        shake(90, skillId === 'dragon_god_slash' ? 0.005 : 0.002);
+        return true;
+    }
+
+    if (['whirlwind', 'tempest_burst', 'spirit_storm', 'earthquake'].includes(skillId)) {
+        const color = skillId === 'spirit_storm' ? 0x60d5e8 : skillId === 'tempest_burst' || skillId === 'whirlwind' ? 0x7dd3fc : 0x9a6b3f;
+        const parts = lowSpec ? 3 : 5;
+        for (let i = 0; i < parts; i++) {
+            const angle = i * Math.PI * 2 / parts;
+            const blade = scene.add.rectangle(startX, startY, Math.min(actualRange * 0.55, 80), 4, color).setOrigin(0, 0.5).setRotation(angle).setDepth(19);
+            scene.tweens.add({ targets: blade, angle: angle + 300, alpha: 0, scaleX: 1.15, duration: 460, onComplete: () => blade.destroy() });
+        }
+        pixelRing(scene, startX, startY, Math.min(actualRange * 0.42, 86), color, count(16), 440, 3);
+        return true;
+    }
+
+    if (['backstep_shot', 'acrobatic_fire', 'bullet_storm'].includes(skillId)) {
+        pixelTrail(scene, startX, startY, { x: -vec.x, y: -vec.y }, skillColor, count(5), 9);
+        const bullets = skillId === 'acrobatic_fire' ? 5 : skillId === 'bullet_storm' ? 7 : 1;
+        for (let i = 0; i < bullets; i++) {
+            const angle = ctx.rot + (i - (bullets - 1) / 2) * 0.08;
+            const bullet = scene.add.rectangle(startX, startY, 3, 12, skillColor).setRotation(angle).setDepth(19);
+            scene.tweens.add({ targets: bullet, x: startX + Math.cos(angle) * actualRange, y: startY + Math.sin(angle) * actualRange, duration: 230, onComplete: () => {
+                const ix = bullet.x, iy = bullet.y;
+                bullet.destroy();
+                pixelBurst(scene, ix, iy, skillColor, count(3), 14, 200, 3);
+            } });
+        }
+        return true;
+    }
+
+    if (skillId === 'shuriken_storm') {
+        const n = lowSpec ? 3 : 5;
+        for (let i = 0; i < n; i++) {
+            const angle = ctx.rot + (i - (n - 1) / 2) * 0.22;
+            const star = scene.add.rectangle(startX, startY, 9, 9, 0xd1d5db).setRotation(Math.PI / 4).setDepth(19);
+            scene.tweens.add({ targets: star, x: startX + Math.cos(angle) * actualRange, y: startY + Math.sin(angle) * actualRange, angle: 765, duration: 300, onComplete: () => {
+                const ix = star.x, iy = star.y;
+                star.destroy();
+                pixelBurst(scene, ix, iy, 0xe5e7eb, count(3), 15, 210, 3);
+            } });
+        }
+        return true;
+    }
+
+    if (['soul_drain', 'void_reaver'].includes(skillId)) {
+        const color = skillId === 'void_reaver' ? 0xa855f7 : 0x8b5cf6;
+        for (let i = 0; i < count(7); i++) {
+            const mote = scene.add.rectangle(tx + Phaser.Math.Between(-28, 28), ty + Phaser.Math.Between(-24, 24), 4, 4, color).setDepth(19);
+            scene.tweens.add({ targets: mote, x: startX, y: startY, alpha: 0, duration: 380 + i * 35, onComplete: () => mote.destroy() });
+        }
+        pixelRing(scene, tx, ty, 34, color, count(10), 350, 3);
+        return true;
+    }
+
+    if (skillId === 'grave_call') {
+        for (let i = 0; i < count(6); i++) {
+            const x = tx + Phaser.Math.Between(-45, 45), y = ty + Phaser.Math.Between(-30, 30);
+            const hand = scene.add.rectangle(x, y + 18, 5, 18, 0x94a3b8).setDepth(19);
+            scene.tweens.add({ targets: hand, y: y - 8, alpha: 0, duration: 360, delay: i * 45, onComplete: () => hand.destroy() });
+        }
+        pixelRing(scene, tx, ty, Math.min(actualRange * 0.32, 60), 0x64748b, count(12), 400, 3);
+        return true;
+    }
+
+    if (skillId === 'friend_warp') {
+        pixelRing(scene, startX, startY, 36, 0x93c5fd, count(12), 300, 3);
+        pixelBurst(scene, startX, startY, 0xffffff, count(10), 32, 380, 3);
+        return true;
+    }
+
+    // 突進・瞬間移動・後退は残像で移動方向を伝える。
+    if (skill.dashDist || skill.blinkDist || skill.backstepDist || ['shadow_assassinate', 'shadow_step', 'utsusemi', 'wild_charge'].includes(skillId)) {
+        pixelTrail(scene, startX, startY, vec, skillColor, lowSpec ? 3 : 6, 8);
+        pixelBurst(scene, startX, startY, skillColor, count(6), 22, 260, 3);
+        if (skillId === 'utsusemi') {
+            const log = scene.add.rectangle(startX, startY, 9, 20, 0x8b5a2b).setAngle(90).setDepth(18);
+            scene.tweens.add({ targets: log, scale: 1.4, alpha: 0, duration: 420, onComplete: () => log.destroy() });
+        }
+        if (skillId === 'shadow_assassinate') {
+            pixelBurst(scene, tx, ty, 0x6b21a8, count(10), 30, 280, 3);
+            const hit = scene.add.rectangle(tx, ty, 48, 4, 0xd8b4fe).setRotation(ctx.rot).setDepth(20);
+            scene.tweens.add({ targets: hit, scaleX: 1.5, alpha: 0, duration: 160, onComplete: () => hit.destroy() });
+            return true;
+        }
+        // 突進攻撃は残像のあとに専用の斬撃や貫通演出も重ねる。
+        if ((skill.dashDist || skillId === 'wild_charge') && ['dash_slash', 'rampage_slash', 'iai_slash', 'judgment_cut', 'dragon_thrust', 'raiton_slash', 'wild_charge'].includes(skillId)) return false;
+        return true;
+    }
+
+    // 地面を打つ技：段差のある亀裂と、地面に沿って広がる衝撃波。
+    if (['ground_smash', 'earthquake', 'colossus_slam', 'grand_slam', 'bulwark_bash'].includes(skillId)) {
+        const crackColor = skillId === 'bulwark_bash' ? 0xb7c6d9 : 0x9a6b3f;
+        const radius = Math.max(42, Math.min(actualRange, 120));
+        for (let i = 0; i < count(skillId === 'earthquake' ? 7 : 4); i++) {
+            const angle = (Math.PI * 2 * i / (lowSpec ? 5 : 7)) + Phaser.Math.FloatBetween(-0.13, 0.13);
+            const crack = scene.add.rectangle(startX + Math.cos(angle) * radius * 0.42, startY + Math.sin(angle) * radius * 0.42, radius * 0.62, 3, crackColor).setRotation(angle).setDepth(17);
+            crack.setOrigin(0, 0.5);
+            scene.tweens.add({ targets: crack, scaleX: 0, alpha: 0, duration: 360, onComplete: () => crack.destroy() });
+        }
+        pixelRing(scene, startX, startY, radius, crackColor, count(16), 420, 4);
+        pixelBurst(scene, startX, startY, 0xd6c3a5, count(10), radius * 0.75, 400, 3);
+        shake(130, 0.004);
+        return true;
+    }
+
+    // Rain and bombardment skills use multiple falling impacts instead of one large flash.
+    if (['arrow_rain', 'death_rain', 'storm_volley', 'meteor_swarm', 'arcane_barrage', 'bullet_hell'].includes(skillId)) {
+        const isMeteor = skillId === 'meteor_swarm';
+        const shots = lowSpec ? 4 : (skillId === 'meteor_swarm' ? 6 : 8);
+        for (let i = 0; i < shots; i++) {
+            const px = tx + Phaser.Math.Between(-Math.min(actualRange * 0.42, 95), Math.min(actualRange * 0.42, 95));
+            const py = ty + Phaser.Math.Between(-Math.min(actualRange * 0.32, 70), Math.min(actualRange * 0.32, 70));
+            const projectile = scene.add.rectangle(px + Phaser.Math.Between(-28, 28), py - (isMeteor ? 95 : 70), isMeteor ? 9 : 3, isMeteor ? 9 : 13, isMeteor ? 0xff7838 : skillColor).setDepth(18);
+            projectile.setRotation(isMeteor ? -0.65 : -0.15);
+            scene.time.delayedCall(i * (lowSpec ? 55 : 38), () => {
+                if (!projectile.active) return;
+                scene.tweens.add({ targets: projectile, x: px, y: py, duration: isMeteor ? 260 : 210, onComplete: () => {
+                    projectile.destroy();
+                    pixelBurst(scene, px, py, isMeteor ? 0xffa34d : skillColor, count(isMeteor ? 8 : 4), isMeteor ? 28 : 14, 250, 3);
+                } });
+            });
+        }
+        if (isMeteor) shake(170, 0.004);
+        return true;
+    }
+
+    // 荒々しい連斬、居合、月影は斬撃の軌道そのものを変え、単一の三日月を使わない。
+    if (['dash_slash', 'blade_storm', 'rampage_slash', 'iai_slash', 'judgment_cut', 'moonlit_blade', 'dragon_thrust', 'raiton_slash', 'wild_charge'].includes(skillId)) {
+        const colors = skillId === 'raiton_slash' ? [0xfef08a, 0x38bdf8] : skillId === 'moonlit_blade' ? [0xdbeafe, 0x818cf8] : [skillColor, 0xffffff];
+        const arcs = skillId === 'blade_storm' || skillId === 'rampage_slash' ? 4 : 2;
+        for (let i = 0; i < arcs; i++) {
+            scene.time.delayedCall(i * (arcs > 2 ? 75 : 45), () => {
+                const slash = scene.add.rectangle(tx, ty + (i % 2 ? 9 : -9), Math.max(26, actualRange * 0.48), 4, colors[i % colors.length]).setRotation(ctx.rot + (i % 2 ? 0.48 : -0.48)).setDepth(20);
+                scene.tweens.add({ targets: slash, scaleX: 1.18, alpha: 0, duration: 180, onComplete: () => slash.destroy() });
+                pixelBurst(scene, tx, ty, colors[i % colors.length], count(3), 20, 200, 3);
+            });
+        }
+        if (['iai_slash', 'judgment_cut', 'raiton_slash'].includes(skillId)) shake(110, 0.003);
+        return true;
+    }
+
+    // 専用分岐のない技にも、属性・対象・範囲を使ったピクセル演出を必ず付ける。
+    // IDの安定した値で粒子配置・本数・角度を変えるため、同分類内でも完全な同形にはならない。
+    const seed = [...skillId].reduce((value, char) => value + char.charCodeAt(0), 0);
+    const vfxType = skill.vfx || (skill.targetType === 'party' || skill.effect?.buffType || skill.effect?.healPower ? 'support'
+        : skill.element || (skill.rangeType === 'circle' && actualRange > 120) ? 'blast'
+            : skill.rangeType === 'line' || skill.rangeType === 'fan' ? 'projectile' : 'slash');
+    if (vfxType === 'support') {
+        const n = count(8 + seed % 7);
+        pixelRing(scene, startX, startY, 25 + seed % 28, skillColor, n, 420 + seed % 180, 2 + seed % 3);
+        pixelBurst(scene, startX, startY, skillColor, count(5 + seed % 5), 30 + seed % 20, 420, 3);
+        return true;
+    }
+    if (vfxType === 'projectile') {
+        const shots = skill.rangeType === 'fan' ? Math.min(5, skill.maxTargets || 3) : 1;
+        for (let i = 0; i < shots; i++) {
+            const angle = rot + (shots > 1 ? (i - (shots - 1) / 2) * 0.13 : 0);
+            const px = scene.add.rectangle(startX, startY, 4 + seed % 5, 9 + seed % 9, skillColor).setRotation(angle).setDepth(19);
+            const pxTo = startX + Math.cos(angle) * actualRange, pyTo = startY + Math.sin(angle) * actualRange;
+            scene.tweens.add({ targets: px, x: pxTo, y: pyTo, duration: 240 + seed % 100, onComplete: () => {
+                px.destroy();
+                pixelBurst(scene, pxTo, pyTo, skillColor, count(4), 20 + seed % 18, 260, 3);
+            } });
+        }
+        return true;
+    }
+    if (vfxType === 'blast') {
+        const radius = Math.min(actualRange * (0.28 + (seed % 4) * 0.04), 100);
+        const shards = count(10 + seed % 8);
+        pixelRing(scene, tx, ty, radius, skillColor, shards, 330 + seed % 150, 2 + seed % 3);
+        pixelBurst(scene, tx, ty, skillColor, count(7 + seed % 6), radius * 0.7, 350, 3);
+        if (skill.element === 'fire') pixelBurst(scene, tx, ty - 12, 0xffa34d, count(5), radius * 0.5, 440, 3);
+        if (skill.element === 'water') pixelBurst(scene, tx, ty, 0x9deaff, count(5), radius * 0.6, 500, 3);
+        shake(75 + seed % 55, 0.0015 + (seed % 3) * 0.0005);
+        return true;
+    }
+
+    const arcs = skill.multiHits ? Math.min(skill.multiHits, 5) : 1 + seed % 3;
+    for (let i = 0; i < arcs; i++) {
+        scene.time.delayedCall(i * 50, () => {
+            const line = scene.add.rectangle(tx, ty + (i % 2 ? 7 : -7), 28 + seed % 38, 3 + seed % 3, skillColor).setRotation(rot + ((seed % 7) - 3) * 0.11 + i * 0.19).setDepth(20);
+            scene.tweens.add({ targets: line, scaleX: 1.2, alpha: 0, duration: 190 + seed % 80, onComplete: () => line.destroy() });
+            pixelBurst(scene, tx, ty, skillColor, count(3), 18, 220, 3);
+        });
+    }
+    return true;
 }
 
 // ==========================================
@@ -398,7 +796,7 @@ function playSlashEffect(ctx) {
         ctx.createBurst(slashColor, 16, 200, sparkTex);
 
         // 画面揺れ（居合・絶影の重み）
-        if (!ctx.isRemote) scene.cameras.main.shake(120, 0.006 * effectScale);
+        if (!ctx.isRemote && !lowSpec && skill.vfxOptions?.shake !== false) scene.cameras.main.shake(120, 0.006 * effectScale);
         return;
     }
 
@@ -522,7 +920,7 @@ function playMagicBlastEffect(ctx) {
         });
         scene.time.delayedCall(400, () => emitter.destroy());
 
-        if (!isRemote) {
+        if (!isRemote && !isLowSpecMode(scene) && skill.vfxOptions?.shake !== false) {
             scene.cameras.main.flash(70, 200, 240, 255);
             scene.cameras.main.shake(180, 0.008 * effectScale);
         }
@@ -563,7 +961,7 @@ function playMagicBlastEffect(ctx) {
                 });
                 scene.time.delayedCall(550, () => darkEmitter.destroy());
 
-                if (!isRemote) scene.cameras.main.shake(250, 0.01 * effectScale);
+                if (!isRemote && !isLowSpecMode(scene) && skill.vfxOptions?.shake !== false) scene.cameras.main.shake(250, 0.01 * effectScale);
             }
         });
         return;
@@ -648,7 +1046,7 @@ function playMagicBlastEffect(ctx) {
         });
         scene.time.delayedCall(600, () => fireEmitter.destroy());
 
-        if (!isRemote) scene.cameras.main.shake(200, 0.007 * effectScale);
+        if (!isRemote && !isLowSpecMode(scene) && skill.vfxOptions?.shake !== false) scene.cameras.main.shake(200, 0.007 * effectScale);
         return;
     }
 

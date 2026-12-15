@@ -23,7 +23,7 @@ export const SKILLS = {
     // パッシブスキル
     ...PASSIVE_SKILLS,
 
-    // 共通スキル（バフ・ヒール）
+    // 共通スキル（バフ）
     ...BUFF_SKILLS,
 
     // 基本職スキル
