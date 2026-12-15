@@ -47,6 +47,59 @@ function getItemIcon(item) {
     return ITEM_TYPE_ICONS[item.type] || '📦';
 }
 
+function getGearValues(item, options, player) {
+    if (!item) return {};
+    const s = item.stats || {};
+    const power = player.getEquipmentPowerMultiplier?.(item) ?? 1;
+    const isMagical = player.stats.job && ['mage', 'summoner', 'priest'].includes(player.stats.job);
+    const values = {
+        attack: Math.round((item.atk ?? (isMagical ? (item.matk ?? s.matk ?? s.attack) : s.attack) ?? 0) * power),
+        defense: Math.round((item.def ?? s.defense ?? 0) * power),
+        hp: Math.round((item.maxHp ?? s.maxHp ?? s.hp ?? 0) * power),
+        mp: Math.round((item.maxMp ?? s.maxMp ?? 0) * power),
+        crit: (s.critChance || item.critChance || 0) * power,
+        dodge: (s.dodgeChance || item.dodgeChance || 0) * power,
+        speed: (s.speedBonus || item.speedBonus || s.speed || 0) * power,
+        lifesteal: (s.lifesteal || item.lifesteal || 0) * power,
+        cooldown: 0,
+    };
+    for (const op of options?.options || []) {
+        if (op.id === 'atk_pct') values.attack *= 1 + op.value / 100;
+        else if (op.id === 'def_pct') values.defense *= 1 + op.value / 100;
+        else if (op.id === 'crit_chance') values.crit += op.value / 100;
+        else if (op.id === 'max_hp') values.hp += op.value;
+        else if (op.id === 'max_mp') values.mp += op.value;
+        else if (op.id === 'speed_bonus') values.speed += op.value;
+        else if (op.id === 'lifesteal') values.lifesteal += op.value / 100;
+        else if (op.id === 'cooldown_reduction') values.cooldown += op.value;
+    }
+    return values;
+}
+
+function formatEquipmentComparison(player, item, candidateOptions) {
+    if (!['weapon', 'armor', 'accessory'].includes(item.type)) return '';
+    const slotKey = item.type === 'accessory' ? 'relic' : item.type;
+    const currentId = player.stats.equipment?.[slotKey];
+    const currentItem = currentId ? ITEMS[currentId] : null;
+    const currentUid = player.stats.equipmentUid?.[slotKey];
+    const currentOptions = (currentUid && player.stats.equipmentOptions?.[currentUid])
+        || player.stats.equipmentOptions?.[slotKey];
+    const before = getGearValues(currentItem, currentOptions, player);
+    const after = getGearValues(item, candidateOptions, player);
+    const rows = [
+        ['攻撃力', 'attack', ''], ['防御力', 'defense', ''], ['最大HP', 'hp', ''],
+        ['最大MP', 'mp', ''], ['会心率', 'crit', '%', true], ['回避率', 'dodge', '%', true],
+        ['移動速度', 'speed', ''], ['HP吸収', 'lifesteal', '%', true], ['CT短縮OP', 'cooldown', '%'],
+    ];
+    const lines = rows.map(([label, key, unit, rate]) => {
+        const delta = (after[key] || 0) - (before[key] || 0);
+        if (!delta) return null;
+        const amount = rate ? `${(delta * 100).toFixed(1)}${unit}` : `${Math.round(delta)}${unit}`;
+        return `${label} ${delta > 0 ? '+' : ''}${amount}`;
+    }).filter(Boolean);
+    return `\n\n【現在装備との差】\n${lines.length ? lines.join('\n') : '主要ステータスに変化なし'}`;
+}
+
 export default class InventoryUI extends BaseWindowUI {
     constructor(scene) {
         super(scene, {
@@ -309,7 +362,8 @@ export default class InventoryUI extends BaseWindowUI {
                     }
 
                     const displayName = opts?.prefix ? `${opts.prefix}${slot.item.name}` : slot.item.name;
-                    this.detailText.setText(`${typeStr} ${displayName}${reqText}\n${slot.item.description}${optText}`);
+                    const compareText = formatEquipmentComparison(this.scene.player, slot.item, opts);
+                    this.detailText.setText(`${typeStr} ${displayName}${reqText}\n${slot.item.description}${optText}${compareText}`);
                 }
                 // スクロール追従
                 const targetY = -(Math.max(0, Math.floor(index / 5) - 1)) * 110;

@@ -80,6 +80,10 @@ function createEnemyService({ io, aiManager }) {
             gold: stats.gold,
             drops: stats.drops,
             element: stats.element || null,
+            bossPhases: stats.bossPhases || [],
+            bossPhaseIndex: 0,
+            bossPhaseId: "phase_1",
+            bossPhaseName: "戦闘中",
             // trueの場合、スポーン地点から離れても瞬間移動で帰還しない（無限の深淵のような閉じた広場用）
             noLeash: !!spawn.noLeash
         };

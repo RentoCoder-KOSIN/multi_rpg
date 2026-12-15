@@ -54,6 +54,7 @@ export function registerNetworkCallbacks(scene) {
     net.setCallback('onAbyssStarted', () => { /* 待機室でだけ使う */ });
     net.setCallback('onAbyssFloorCleared', (data) => scene.abyssManager?.handleFloorCleared(data));
     net.setCallback('onAbyssFloorStarted', (data) => scene.abyssManager?.handleFloorStarted(data));
+    net.setCallback('onAbyssBoonChosen', (data) => scene.abyssManager?.handleBoonChosen(data));
     net.setCallback('onAbyssRunInvalid', (data) => {
         leaveAbyss(scene, `🌀 ${data?.error || '無限の深淵に参加できませんでした'}`);
     });

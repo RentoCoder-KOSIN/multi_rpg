@@ -57,6 +57,7 @@ function defineEnemy({
     exp = 0,
     gold = 0,
     element = null,
+    bossPhases = [],
     // 敵の攻撃がプレイヤーに状態異常を与える場合に設定する。
     // 例: { type: 'poison', chance: 0.25, duration: 4000, tickDamage: 20 }
     statusEffect = null,
@@ -68,10 +69,19 @@ function defineEnemy({
     assert(Number.isFinite(hp) && hp > 0, `enemy "${id}": hp must be a positive number`);
     assert(Number.isFinite(atk) && atk >= 0, `enemy "${id}": atk must be a non-negative number`);
     assert(Number.isFinite(def) && def >= 0, `enemy "${id}": def must be a non-negative number`);
+    assert(Array.isArray(bossPhases), `enemy "${id}": bossPhases must be an array`);
+    let previousThreshold = 1;
+    bossPhases.forEach((phase, index) => {
+        assert(phase && typeof phase.id === "string" && phase.id, `enemy "${id}": boss phase ${index} needs an id`);
+        assert(Number.isFinite(phase.threshold) && phase.threshold > 0 && phase.threshold < previousThreshold, `enemy "${id}": boss phase ${index} thresholds must descend between 0 and 1`);
+        assert(typeof phase.name === "string" && phase.name, `enemy "${id}": boss phase ${index} needs a name`);
+        assert(!phase.shape || ["circle", "line"].includes(phase.shape), `enemy "${id}": boss phase ${index} has an invalid attack shape`);
+        previousThreshold = phase.threshold;
+    });
 
     // `displayName` is the field name existing client/server code already
     // reads over the wire; `name` is the schema-facing alias.
-    return { id, name, displayName: name, sprite: sprite || `${id}.png`, size, level, hp, atk, def, exp, gold, element, statusEffect, drops };
+    return { id, name, displayName: name, sprite: sprite || `${id}.png`, size, level, hp, atk, def, exp, gold, element, statusEffect, bossPhases, drops };
 }
 
 module.exports = { defineEnemy, ENEMY_SIZES };

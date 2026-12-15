@@ -546,7 +546,8 @@ export function performBasicAttack(scene) {
 export function getSkillCooldownMs(player, skill) {
     if (isAdminFlag('free')) return 0; // adminモード: クールダウンなし
     const hasHolyWeapon = player.stats.equipment?.weapon === 'holy_weapon';
-    let cdTime = (skill.cd || 2000) * (player.stats.cooldownMult ?? 1);
+    let cdTime = (skill.cd || 2000) * (player.stats.cooldownMult ?? 1)
+        * (player.abyssRunBonuses?.cooldownMultiplier || 1);
     if (hasHolyWeapon) cdTime = Math.floor(cdTime * 0.5);
     return cdTime;
 }

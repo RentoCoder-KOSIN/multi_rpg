@@ -12,6 +12,7 @@ const { players, enemies } = require("../state");
 const { findSocketByPlayerId } = require("../utils/socketUtils");
 const { getLevelDiffMultiplier } = require("../utils/levelScaling");
 const { getEnemyStats, isBossType } = require("../data/enemyStats");
+const { selectBossPhase, isInsideBossAttack } = require("../utils/bossCombat");
 
 // dx/dy は px/秒 なので、経過時間(秒)を掛けて1tickあたりの移動量に変換する
 // 例: approach 50px/s * 0.15s = 7.5px/tick
@@ -56,13 +57,13 @@ function collectAlivePlayersOnMap(mapKey) {
 // 実際の攻撃間隔をAIの意思決定間隔から独立させる。
 function tryAttack(io, aiManager, enemy, result, mapPlayers) {
     const boss = isBossType(enemy.type);
-    const target = mapPlayers[result.targetPlayerId];
+    const targetId = boss && enemy.attackWindupUntil > 0 ? enemy.attackWindupTargetId : result.targetPlayerId;
+    const target = mapPlayers[targetId];
     if (!target) {
         if (boss) {
             enemy.attackWindupUntil = 0;
             enemy.attackWindupTargetId = null;
-            enemy.attackWindupX = null;
-            enemy.attackWindupY = null;
+            enemy.attackWindup = null;
         }
         return;
     }
@@ -71,28 +72,22 @@ function tryAttack(io, aiManager, enemy, result, mapPlayers) {
     const resolvingBossWindup = boss && enemy.attackWindupUntil > 0;
     if (resolvingBossWindup) {
         if (now < enemy.attackWindupUntil) return;
-        if (enemy.attackWindupTargetId !== result.targetPlayerId) {
-            enemy.attackWindupUntil = 0;
-            enemy.attackWindupTargetId = null;
-            enemy.attackWindupX = null;
-            enemy.attackWindupY = null;
-            return;
-        }
-        const lockedX = enemy.attackWindupX;
-        const lockedY = enemy.attackWindupY;
+        const attack = enemy.attackWindup;
         enemy.attackWindupUntil = 0;
         enemy.attackWindupTargetId = null;
-        enemy.attackWindupX = null;
-        enemy.attackWindupY = null;
-        // A boss swing only lands if its marked target stayed in melee range.
-        const liveTarget = mapPlayers[result.targetPlayerId];
-        if (!liveTarget) return;
-        const liveDistance = Math.hypot(enemy.x - liveTarget.x, enemy.y - liveTarget.y);
+        enemy.attackWindup = null;
+        if (!attack) return;
         const def = getEnemyStats(enemy.type);
-        const liveRange = def?.size === 'boss' ? 160 : (def?.size === 'large' ? 100 : ENEMY_ATTACK_RANGE);
-        if (liveDistance >= liveRange) return;
-        if (Math.hypot(liveTarget.x - lockedX, liveTarget.y - lockedY) > 32) return;
-    } else if (enemy.lastAttackTime && now - enemy.lastAttackTime < ENEMY_ATTACK_COOLDOWN_MS) {
+        const hitTargets = Object.values(mapPlayers).filter(p => isInsideBossAttack(p, attack));
+        hitTargets.forEach(hitTarget => applyAttack(hitTarget, attack.damageMultiplier || 1, def));
+        return;
+    }
+
+    const def = getEnemyStats(enemy.type);
+    const phase = selectBossPhase(enemy, enemy.bossPhases || []);
+    const attackRange = phase.engageRange || (def?.size === 'boss' ? 160 : (def?.size === 'large' ? 100 : ENEMY_ATTACK_RANGE));
+    const cooldownMs = phase.cooldownMs || ENEMY_ATTACK_COOLDOWN_MS;
+    if (enemy.lastAttackTime && now - enemy.lastAttackTime < cooldownMs) {
         return;
     }
 
@@ -102,55 +97,58 @@ function tryAttack(io, aiManager, enemy, result, mapPlayers) {
         return;
     }
 
-    const def = getEnemyStats(enemy.type);
-    const attackRange = def?.size === 'boss' ? 160 : (def?.size === 'large' ? 100 : ENEMY_ATTACK_RANGE);
-
     const distance = Math.hypot(enemy.x - target.x, enemy.y - target.y);
     if (distance < attackRange) {
-        if (boss && !resolvingBossWindup) {
-            const windupMs = 500;
+        if (boss) {
+            const windupMs = phase.windupMs || 500;
+            const directionLength = Math.max(1, distance);
+            const attack = {
+                shape: phase.shape || 'circle',
+                targetX: target.x,
+                targetY: target.y,
+                radius: phase.radius || 32,
+                startX: enemy.x,
+                startY: enemy.y,
+                dirX: (target.x - enemy.x) / directionLength,
+                dirY: (target.y - enemy.y) / directionLength,
+                length: phase.length || attackRange,
+                width: phase.width || 64,
+                damageMultiplier: phase.damageMultiplier || 1,
+            };
             enemy.lastAttackTime = now;
             enemy.attackWindupUntil = now + windupMs;
             enemy.attackWindupTargetId = target.id;
-            enemy.attackWindupX = target.x;
-            enemy.attackWindupY = target.y;
+            enemy.attackWindup = attack;
             io.to(`map:${enemy.mapKey}`).emit("enemyAttackTelegraph", {
                 enemyId: enemy.id,
                 enemyType: enemy.type,
-                x: enemy.x,
-                y: enemy.y,
-                targetX: target.x,
-                targetY: target.y,
+                ...attack,
+                phaseId: phase.id,
+                phaseName: phase.name,
                 targetPlayerId: target.id,
                 duration: windupMs
             });
             return;
         }
-        if (!resolvingBossWindup) enemy.lastAttackTime = now;
+        enemy.lastAttackTime = now;
+        applyAttack(target, 1, def);
+    }
 
-        // レベル差補正: 敵とプレイヤーのレベル差が大きいほど、
-        // レベルが高い側に有利になる（格上の攻撃はほぼ通らない）
-        const levelMult = getLevelDiffMultiplier(enemy.level, target.level);
-        const damage = Math.max(1, Math.ceil(enemy.atk * levelMult));
-
+    function applyAttack(hitTarget, damageMultiplier, enemyDef) {
+        const levelMult = getLevelDiffMultiplier(enemy.level, hitTarget.level);
+        const damage = Math.max(1, Math.ceil(enemy.atk * levelMult * damageMultiplier));
         aiManager.notifyAttackHit(enemy.id, damage);
-
-        // 状態異常（凍結・麻痺・毒）: 敵定義に statusEffect があれば確率判定する
         let statusEffect = null;
-        if (def?.statusEffect && Math.random() < (def.statusEffect.chance || 0)) {
-            const { type, duration, tickDamage } = def.statusEffect;
+        if (enemyDef?.statusEffect && Math.random() < (enemyDef.statusEffect.chance || 0)) {
+            const { type, duration, tickDamage } = enemyDef.statusEffect;
             statusEffect = { type, duration, tickDamage };
         }
-
-        const targetSocket = findSocketByPlayerId(io, result.targetPlayerId);
-        if (targetSocket) {
-            targetSocket.emit("enemyAttack", {
-                enemyId: enemy.id,
-                enemyType: enemy.type,
-                damage,
-                statusEffect
-            });
-        }
+        findSocketByPlayerId(io, hitTarget.id)?.emit("enemyAttack", {
+            enemyId: enemy.id,
+            enemyType: enemy.type,
+            damage,
+            statusEffect
+        });
     }
 }
 
@@ -162,6 +160,18 @@ const BOSS_LEASH_RADIUS = 350;   // px: スポーン地点からこれ以上離�
 const BOSS_MOVE_SPEED = 70;      // px/秒
 
 function updateBoss(io, aiManager, enemy, mapPlayers, mapKey) {
+    const phase = selectBossPhase(enemy, enemy.bossPhases || []);
+    if (enemy.bossPhaseIndex !== phase.index || enemy.bossPhaseId !== phase.id) {
+        enemy.bossPhaseIndex = phase.index;
+        enemy.bossPhaseId = phase.id;
+        enemy.bossPhaseName = phase.name;
+        io.to(`map:${mapKey}`).emit("bossPhaseChanged", {
+            enemyId: enemy.id,
+            phaseId: phase.id,
+            phaseName: phase.name,
+            phaseIndex: phase.index,
+        });
+    }
     // 最も近い生存プレイヤーを狙う（挑発中は挑発したプレイヤーを優先）
     let target = null;
     let nearest = Infinity;
@@ -189,7 +199,7 @@ function updateBoss(io, aiManager, enemy, mapPlayers, mapKey) {
 
     // 攻撃範囲の少し手前まで近づく（範囲内なら立ち止まって攻撃）
     const def = getEnemyStats(enemy.type);
-    const attackRange = def?.size === 'boss' ? 160 : (def?.size === 'large' ? 100 : ENEMY_ATTACK_RANGE);
+    const attackRange = phase.engageRange || (def?.size === 'boss' ? 160 : (def?.size === 'large' ? 100 : ENEMY_ATTACK_RANGE));
     if (enemy.attackWindupUntil > Date.now()) {
         // Hold position during the tell so the telegraph remains attached to the attacker.
     } else if (nearest > attackRange * 0.75) {
@@ -216,12 +226,14 @@ function updateMapEnemies(io, aiManager, mapKey) {
             if (isFrozen || isParalyzed) {
                 enemy.attackWindupUntil = 0;
                 enemy.attackWindupTargetId = null;
-                enemy.attackWindupX = null;
-                enemy.attackWindupY = null;
+                enemy.attackWindup = null;
             }
             enemy.mapKey = mapKey;
             const action = (isFrozen || isParalyzed) ? "idle" : updateBoss(io, aiManager, enemy, mapPlayers, mapKey);
-            io.to(`map:${mapKey}`).emit("enemyMoved", { id: enemy.id, x: enemy.x, y: enemy.y, action });
+            io.to(`map:${mapKey}`).emit("enemyMoved", {
+                id: enemy.id, x: enemy.x, y: enemy.y, action,
+                phaseId: enemy.bossPhaseId, phaseName: enemy.bossPhaseName, phaseIndex: enemy.bossPhaseIndex,
+            });
             continue;
         }
 

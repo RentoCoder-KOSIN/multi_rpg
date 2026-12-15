@@ -87,6 +87,8 @@ export async function enterAbyssLobby(scene) {
 export async function leaveAbyss(scene, notice = '') {
     const net = scene.networkManager || scene.registry.get('networkManager');
     await net?.abyssLeave();
+    if (scene.player) scene.player.abyssRunBonuses = null;
+    scene.registry.set('abyssRunBoons', []);
     scene.registry.set('abyssRun', null);
 
     const ret = getReturnPoint(scene);

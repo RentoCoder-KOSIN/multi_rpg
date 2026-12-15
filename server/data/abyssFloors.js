@@ -21,6 +21,32 @@ const CLEAR_EQUIP_POOL = [
     "void_aegis", "genesis_bow", "titan_armor",
 ];
 
+const RUN_BOON_POOL = [
+    { id: "abyss_power", name: "深淵の剛力", description: "与えるダメージが12%上昇", effects: { attackMultiplier: 1.12 } },
+    { id: "abyss_focus", name: "静謐な集中", description: "スキルのクールダウンが8%短縮", effects: { cooldownMultiplier: 0.92 } },
+    { id: "abyss_guard", name: "守護の残響", description: "受けるダメージを8%軽減", effects: { damageReduction: 0.08 } },
+    { id: "abyss_precision", name: "狩人の残響", description: "クリティカル率が6%上昇", effects: { critChance: 0.06 } },
+];
+
+function rollRunBoonChoices() {
+    return [...RUN_BOON_POOL].sort(() => Math.random() - 0.5).slice(0, 3).map(boon => ({
+        ...boon,
+        effects: { ...boon.effects },
+    }));
+}
+
+function getRunBoonBonuses(boons = []) {
+    return boons.reduce((total, boon) => {
+        const effects = RUN_BOON_POOL.find(candidate => candidate.id === boon.id)?.effects;
+        if (!effects) return total;
+        total.attackMultiplier *= effects.attackMultiplier || 1;
+        total.cooldownMultiplier *= effects.cooldownMultiplier || 1;
+        total.damageReduction = Math.min(0.4, total.damageReduction + (effects.damageReduction || 0));
+        total.critChance += effects.critChance || 0;
+        return total;
+    }, { attackMultiplier: 1, cooldownMultiplier: 1, damageReduction: 0, critChance: 0 });
+}
+
 function pick(list) {
     return list[Math.floor(Math.random() * list.length)];
 }
@@ -133,4 +159,6 @@ module.exports = {
     getEnemyLevel,
     getEnemyOverrides,
     rollClearRewards,
+    rollRunBoonChoices,
+    getRunBoonBonuses,
 };

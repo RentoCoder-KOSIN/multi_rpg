@@ -461,7 +461,8 @@ export default class BlacksmithUI extends BaseWindowUI {
         const panelWidth = this.config.width;
         const itemId = player.stats.equipment[slot];
         const item = itemId ? ITEMS[itemId] : null;
-        const currentElement = player.stats.itemElements?.[itemId] || null;
+        const itemUid = player.stats.equipmentUid?.[slot];
+        const currentElement = player.stats.itemElements?.[itemUid] || player.stats.itemElements?.[itemId] || null;
 
         const rowBg = this.scene.add.graphics();
         rowBg.fillStyle(0x1a1a2e, 0.8);
@@ -567,7 +568,8 @@ export default class BlacksmithUI extends BaseWindowUI {
         }
 
         player.stats.itemElements = player.stats.itemElements || {};
-        player.stats.itemElements[itemId] = element;
+        const itemUid = player.stats.equipmentUid?.[slot];
+        player.stats.itemElements[itemUid || itemId] = element;
         player.applyEquipmentStats();
         player.saveStats();
 

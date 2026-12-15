@@ -11,12 +11,34 @@ export function showBossAttackTelegraph(scene, data) {
     sigil.play('boss-telegraph-pulse');
 
     const marker = scene.add.graphics().setDepth(targetY + 90);
-    marker.fillStyle(color, 0.08);
-    marker.fillCircle(targetX, targetY, 32);
-    marker.lineStyle(3, color, 0.95);
-    marker.strokeCircle(targetX, targetY, 32);
-    marker.lineStyle(1, 0xffd8a8, 0.8);
-    marker.strokeCircle(targetX, targetY, 39);
+    if (data.shape === 'line' && Number.isFinite(data.startX) && Number.isFinite(data.dirX)) {
+        const half = Math.max(24, Number(data.width) || 64) / 2;
+        const endX = data.startX + data.dirX * (Number(data.length) || 300);
+        const endY = data.startY + data.dirY * (Number(data.length) || 300);
+        const px = -data.dirY * half, py = data.dirX * half;
+        const points = [
+            [data.startX + px, data.startY + py],
+            [endX + px, endY + py],
+            [endX - px, endY - py],
+            [data.startX - px, data.startY - py],
+        ];
+        marker.fillStyle(color, 0.16);
+        marker.beginPath();
+        marker.moveTo(points[0][0], points[0][1]);
+        for (let i = 1; i < points.length; i++) marker.lineTo(points[i][0], points[i][1]);
+        marker.closePath();
+        marker.fillPath();
+        marker.lineStyle(3, color, 0.95);
+        marker.strokePath();
+    } else {
+        const radius = Phaser.Math.Clamp(Number(data.radius) || 32, 32, 260);
+        marker.fillStyle(color, 0.08);
+        marker.fillCircle(targetX, targetY, radius);
+        marker.lineStyle(3, color, 0.95);
+        marker.strokeCircle(targetX, targetY, radius);
+        marker.lineStyle(1, 0xffd8a8, 0.8);
+        marker.strokeCircle(targetX, targetY, radius + 7);
+    }
 
     const attacker = scene.networkManager?.getEnemies?.()?.[data.enemyId];
     if (attacker?.active) {

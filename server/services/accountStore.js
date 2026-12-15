@@ -11,6 +11,7 @@ const crypto = require("crypto");
 const { promisify } = require("util");
 const { SECRET_PATH, AUTH } = require("../config");
 const db = require("./db");
+const { migrateSave } = require("../utils/saveSchema");
 
 const scrypt = promisify(crypto.scrypt);
 const repo = db.enabled() ? require("./accountRepoPg") : require("./accountRepoFile");
@@ -144,15 +145,14 @@ function publicSession(account) {
 
 // セーブデータとして受け付ける形かを確認する。サイズ上限もここで見る。
 function sanitizeSave(save) {
-    if (!save || typeof save !== "object") return null;
-    const stats = save.stats && typeof save.stats === "object" ? save.stats : null;
-    const quests = save.quests && typeof save.quests === "object" ? save.quests : {};
-    if (!stats) return null;
-    const json = JSON.stringify({ stats, quests });
+    const result = migrateSave(save);
+    if (!result.ok) return null;
+    const migrated = result.save;
+    const json = JSON.stringify(migrated);
     if (json.length > AUTH.MAX_SAVE_BYTES) return null;
     // PostgreSQL の jsonb は \u0000 を保存できないので弾く
     if (json.includes("\\u0000")) return null;
-    return { stats, quests };
+    return migrated;
 }
 
 // legacySave: 以前この端末のlocalStorageに保存していたデータの引き継ぎ用（新規登録時のみ）

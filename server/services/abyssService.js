@@ -116,6 +116,8 @@ function createAbyssService({ io, enemyService, partyService }) {
             participants: [],   // 開始時点のメンバー。開始後は、この人たちだけが再入場できる
             floor: 1,
             cleared: false,
+            runBoons: {},
+            boonChoices: {},
             emptyTimer: null,
             createdAt: Date.now(),
         };
@@ -278,6 +280,11 @@ function createAbyssService({ io, enemyService, partyService }) {
         if (floor !== room.floor) return { ok: false };
         if (players[playerId]?.map !== room.instanceKey) return { ok: false };
 
+        const activeMembers = room.members.filter(id => players[id]?.map === room.instanceKey);
+        if (activeMembers.some(id => room.boonChoices[id]?.floor === room.floor && !room.boonChoices[id].selected)) {
+            return { ok: false, reason: "boon_selection_pending" };
+        }
+
         spawnFloor(room, room.floor + 1);
         io.to(`map:${room.instanceKey}`).emit("abyssFloorStarted", { floor: room.floor });
         return { ok: true };
@@ -293,7 +300,36 @@ function createAbyssService({ io, enemyService, partyService }) {
             cleared: room.cleared,
             remaining: Object.keys(enemies[room.instanceKey] || {}).length,
             room: snapshot(room),
+            runBoons: room.runBoons[playerId] || [],
+            runBoonBonuses: floors.getRunBoonBonuses(room.runBoons[playerId] || []),
+            boonOffer: room.boonChoices[playerId]?.floor === room.floor && !room.boonChoices[playerId].selected
+                ? room.boonChoices[playerId].choices
+                : null,
         };
+    }
+
+    function chooseBoon(playerId, boonId) {
+        const room = roomOf(playerId);
+        if (!room || room.status !== "started" || !room.cleared || players[playerId]?.map !== room.instanceKey) {
+            return { ok: false, error: "強化を選べる状態ではありません" };
+        }
+        const offer = room.boonChoices[playerId];
+        if (!offer || offer.floor !== room.floor || offer.selected) {
+            return { ok: false, error: "この階層に選択できる強化はありません" };
+        }
+        const boon = offer.choices.find(candidate => candidate.id === boonId);
+        if (!boon) return { ok: false, error: "無効な強化選択です" };
+
+        offer.selected = true;
+        room.runBoons[playerId] = [...(room.runBoons[playerId] || []), { id: boon.id, name: boon.name }];
+        const payload = {
+            floor: room.floor,
+            boon,
+            boons: room.runBoons[playerId],
+            bonuses: floors.getRunBoonBonuses(room.runBoons[playerId]),
+        };
+        findSocketByPlayerId(io, playerId)?.emit("abyssBoonChosen", payload);
+        return { ok: true, ...payload };
     }
 
     /** 敵が倒されるたびに呼ばれる。階層の敵が全滅していたらクリア報酬を配る */
@@ -304,11 +340,14 @@ function createAbyssService({ io, enemyService, partyService }) {
         if (Object.keys(enemies[mapKey] || {}).length > 0) return;
 
         room.cleared = true;
+        const choices = room.floor % 3 === 0 ? floors.rollRunBoonChoices() : null;
         room.members.forEach(id => {
             if (players[id]?.map !== mapKey) return;
+            if (choices) room.boonChoices[id] = { floor: room.floor, choices, selected: false };
             findSocketByPlayerId(io, id)?.emit("abyssFloorCleared", {
                 floor: room.floor,
                 rewards: floors.rollClearRewards(room.floor), // 報酬はメンバーごとに別々に抽選
+                boonChoices: choices,
             });
         });
     }
@@ -332,7 +371,7 @@ function createAbyssService({ io, enemyService, partyService }) {
     }
 
     return {
-        enter, leave, start, advance, sync,
+        enter, leave, start, advance, sync, chooseBoon,
         onEnemyDefeated, canEnterInstance, onMapEntered, onDisconnect,
     };
 }

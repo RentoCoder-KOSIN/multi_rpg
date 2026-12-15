@@ -33,6 +33,9 @@ export class AbyssManager {
         this.portalLabel = null;
         this.portalTween = null;
         this.destroyed = false;
+        this.pendingBoonChoices = null;
+        this.boonPicker = null;
+        this.appliedBoonIds = new Set();
 
         this.createHUD();
         this.recordFloor(this.floor);
@@ -54,10 +57,12 @@ export class AbyssManager {
         this.floor = state.floor;
         this.cleared = state.cleared;
         this.memberCount = state.room?.members?.length || 1;
+        this.applyRunBoonState(state.runBoons || [], state.runBoonBonuses || null);
         this.scene.registry.set('abyssRun', { ...this.scene.registry.get('abyssRun'), floor: this.floor });
         this.recordFloor(this.floor);
         this.refreshTitle();
         if (this.cleared) this.showPortal();
+        if (Array.isArray(state.boonOffer) && state.boonOffer.length) this.showBoonPicker(state.boonOffer);
     }
 
     /** 最高到達階層の記録を更新する */
@@ -81,7 +86,7 @@ export class AbyssManager {
 
     // ---------- 階層クリア ----------
 
-    handleFloorCleared({ floor, rewards }) {
+    handleFloorCleared({ floor, rewards, boonChoices }) {
         if (this.cleared || floor !== this.floor) return;
         this.cleared = true;
         const scene = this.scene;
@@ -93,7 +98,87 @@ export class AbyssManager {
         this.recordFloor(floor + 1);
 
         if (player && rewards) this.grantRewards(player, rewards);
+        if (Array.isArray(boonChoices) && boonChoices.length) this.showBoonPicker(boonChoices);
         this.showPortal();
+    }
+
+    showBoonPicker(choices) {
+        if (this.boonPicker || !Array.isArray(choices) || choices.length !== 3) return;
+        const scene = this.scene;
+        this.pendingBoonChoices = choices;
+        scene.abyssBoonPickerOpen = true;
+        const { width, height } = scene.scale.gameSize;
+        const panel = scene.add.container(width / 2, height / 2).setScrollFactor(0).setDepth(30000);
+        this.boonPicker = panel;
+        const bg = scene.add.rectangle(0, 0, Math.min(width - 32, 660), 300, 0x100c24, 0.98)
+            .setStrokeStyle(2, 0xc084fc, 1);
+        panel.add(bg);
+        panel.add(scene.add.text(0, -118, '🌀 深淵の祝福を1つ選ぶ', {
+            fontSize: '20px', fontFamily: UI_FONT, color: '#e9d5ff', stroke: '#000', strokeThickness: 3,
+        }).setOrigin(0.5));
+        const cardWidth = Math.min(190, (width - 72) / 3);
+        choices.forEach((choice, index) => {
+            const x = (index - 1) * (cardWidth + 12);
+            const box = scene.add.rectangle(x, 18, cardWidth, 170, 0x241a48, 1)
+                .setStrokeStyle(1, 0xa78bfa, 0.9).setInteractive({ useHandCursor: true });
+            const title = scene.add.text(x, -34, choice.name, {
+                fontSize: '14px', fontFamily: UI_FONT, color: '#fde68a', align: 'center',
+                wordWrap: { width: cardWidth - 18 },
+            }).setOrigin(0.5);
+            const desc = scene.add.text(x, 30, choice.description, {
+                fontSize: '12px', fontFamily: UI_FONT, color: '#e2e8f0', align: 'center',
+                wordWrap: { width: cardWidth - 18 },
+            }).setOrigin(0.5);
+            const hint = scene.add.text(x, 82, '選択する', {
+                fontSize: '12px', fontFamily: UI_FONT, color: '#c4b5fd',
+            }).setOrigin(0.5);
+            box.on('pointerdown', async () => {
+                if (box.getData('busy')) return;
+                box.setData('busy', true);
+                hint.setText('選択中…');
+                const result = await this.net.abyssChooseBoon(choice.id);
+                if (!result.ok) {
+                    box.setData('busy', false);
+                    hint.setText('選択する');
+                    scene.notificationUI?.show(result.error || '強化を選べませんでした', 'error');
+                }
+            });
+            panel.add([box, title, desc, hint]);
+        });
+        panel.add(scene.add.text(0, 126, '選択後にポータルから次の階層へ進めます', {
+            fontSize: '11px', fontFamily: UI_FONT, color: '#a5b4fc',
+        }).setOrigin(0.5));
+    }
+
+    handleBoonChosen(payload) {
+        if (!payload?.boon?.id || this.appliedBoonIds.has(payload.boon.id)) return;
+        this.appliedBoonIds.add(payload.boon.id);
+        this.pendingBoonChoices = null;
+        this.applyRunBoonState(payload.boons || [], payload.bonuses || null);
+        if (this.boonPicker) this.boonPicker.destroy(true);
+        this.boonPicker = null;
+        this.scene.abyssBoonPickerOpen = false;
+        this.scene.notificationUI?.show(`🌀 ${payload.boon.name} を得た`, 'success');
+    }
+
+    applyRunBoonState(boons, bonuses) {
+        const player = this.scene.player;
+        if (!player) return;
+        const safeBoons = Array.isArray(boons) ? boons : [];
+        this.scene.registry.set('abyssRunBoons', safeBoons);
+        this.appliedBoonIds = new Set(safeBoons.map(boon => boon.id));
+        if (bonuses) {
+            player.abyssRunBonuses = bonuses;
+            return;
+        }
+        // Legacy/reconnect fallback. Server sync normally supplies validated totals.
+        player.abyssRunBonuses = safeBoons.reduce((total, boon) => {
+            if (boon.id === 'abyss_power') total.attackMultiplier *= 1.12;
+            if (boon.id === 'abyss_focus') total.cooldownMultiplier *= 0.92;
+            if (boon.id === 'abyss_guard') total.damageReduction = Math.min(0.4, total.damageReduction + 0.08);
+            if (boon.id === 'abyss_precision') total.critChance += 0.06;
+            return total;
+        }, { attackMultiplier: 1, cooldownMultiplier: 1, damageReduction: 0, critChance: 0 });
     }
 
     grantRewards(player, { exp, level, gold, magicStone, equip }) {
@@ -181,7 +266,7 @@ export class AbyssManager {
 
         // ポータルに触れたら、次の階層をサーバーに要求する（パーティー全員が一緒に進む）
         const player = this.scene.player;
-        if (this.cleared && !this.advanceRequested && this.portalGfx && player?.active) {
+        if (this.cleared && !this.advanceRequested && !this.boonPicker && this.portalGfx && player?.active) {
             const dist = Phaser.Math.Distance.Between(player.x, player.y, PORTAL_POS.x, PORTAL_POS.y);
             if (dist < PORTAL_TOUCH_DISTANCE) {
                 this.advanceRequested = true;
@@ -263,6 +348,8 @@ export class AbyssManager {
         this.scene.events.off('update', this.onUpdate, this);
         this.hidePortal();
         if (this.hudContainer) this.hudContainer.destroy();
+        if (this.boonPicker) this.boonPicker.destroy(true);
+        this.scene.abyssBoonPickerOpen = false;
         this.hudContainer = null;
     }
 }

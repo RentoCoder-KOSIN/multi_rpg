@@ -13,6 +13,7 @@ import {
 import { showDamageNumber } from "../utils/damagePopup.js";
 import { isAdminFlag } from "../ui/AdminUI.js";
 import { getSaved, setSaved, flushSave } from "../utils/saveStore.js";
+import { migrateEquipmentIdentity } from "../utils/equipmentIdentity.mjs";
 import { onEnemyKill, onGoldEarned, onJobUnlocked, checkAchievements } from "../systems/achievementTracker.js";
 import { findMap } from "../data/maps.js";
 import { OPTION_POOL } from "../data/randomOptions.js";
@@ -155,6 +156,8 @@ export default class Player extends Phaser.Physics.Arcade.Sprite {
             // 旧セーブデータ（relicキーが無い）でも weapon/armor はそのまま引き継ぎつつ
             // relic だけ null で補える。
             equipment: { weapon: null, armor: null, relic: null, ...(saved.equipment || {}) },
+            equipmentOptions: { ...(saved.equipmentOptions || {}) },
+            equipmentUid: { ...(saved.equipmentUid || {}) },
             // 強化レベル: アイテムIDごとに管理（装備変更で他装備がMAXにならないよう個別保持）
             itemEnhanceLevels: (saved.itemEnhanceLevels && typeof saved.itemEnhanceLevels === 'object')
                 ? { ...saved.itemEnhanceLevels }
@@ -190,6 +193,19 @@ export default class Player extends Phaser.Physics.Arcade.Sprite {
                 if (item?.id) ITEMS[item.id] = item;
             });
         }
+
+        const identity = migrateEquipmentIdentity({
+            inventory: this.stats.inventory,
+            equipment: this.stats.equipment,
+            equipmentOptions: this.stats.equipmentOptions,
+            equipmentUid: this.stats.equipmentUid,
+            itemEnhanceLevels: this.stats.itemEnhanceLevels,
+            slotEnhanceLevels: this.stats.enhanceLevels,
+            items: ITEMS,
+        });
+        this.stats.inventory = identity.inventory;
+        this.stats.equipmentUid = identity.equipmentUid;
+        this.stats.itemEnhanceLevels = identity.itemEnhanceLevels;
 
         // 輪廻転生したプレイヤー（または既に転生スキルがある場合）、集めたスキルを確実に復元・同期
         if (this.stats.reincarnationCount > 0 || this.stats.reincarnatedSkills.length > 0) {
@@ -239,11 +255,6 @@ export default class Player extends Phaser.Physics.Arcade.Sprite {
         }
 
         this.applyEquipmentStats(); // 装備中のステータスを反映
-
-        // インベントリのマイグレーション (文字列配列 -> オブジェクト配列)
-        if (this.stats.inventory.length > 0 && typeof this.stats.inventory[0] === 'string') {
-            this.stats.inventory = this.stats.inventory.map(id => ({ id, count: 1 }));
-        }
 
         this.saveStats();
     }
@@ -1107,13 +1118,15 @@ export default class Player extends Phaser.Physics.Arcade.Sprite {
         const customElements = (weapon?.elements && weapon.elements.length > 0)
             ? [...weapon.elements]
             : (weapon?.element ? [weapon.element] : []);
-        const forgedElement = this.stats.itemElements?.[this.stats.equipment.weapon];
+        const forgedElement = this.stats.itemElements?.[this.stats.equipmentUid?.weapon]
+            || this.stats.itemElements?.[this.stats.equipment.weapon];
         if (forgedElement && !customElements.includes(forgedElement)) {
             customElements.push(forgedElement);
         }
         this.stats.weaponElements = customElements;
         this.stats.weaponElement = customElements.length > 1 ? customElements : (customElements[0] || null);
-        this.stats.armorElement = this.stats.itemElements?.[this.stats.equipment.armor] || armor?.element || null;
+        this.stats.armorElement = this.stats.itemElements?.[this.stats.equipmentUid?.armor]
+            || this.stats.itemElements?.[this.stats.equipment.armor] || armor?.element || null;
 
         // 武器の属性ごとの追加効果（凍結/麻痺/毒など）。複合属性は全属性分を適用
         customElements.forEach(el => {
@@ -1130,7 +1143,7 @@ export default class Player extends Phaser.Physics.Arcade.Sprite {
             if (!itemId) return;
             const enhItem = ITEMS[itemId];
             if (!enhItem) return;
-            const enhLv = this.getEnhanceLevel(itemId);
+            const enhLv = this.getEnhanceLevel(slot);
             if (!enhLv) return;
             const enhS = enhItem.stats || {};
             const bonus = enhLv * 0.05; // 1レベルにつき +5%
@@ -1220,11 +1233,16 @@ export default class Player extends Phaser.Physics.Arcade.Sprite {
     getEnhanceLevel(slotOrItemId) {
         if (!slotOrItemId) return 0;
         let itemId = slotOrItemId;
+        let itemUid = null;
         if (slotOrItemId === 'weapon' || slotOrItemId === 'armor' || slotOrItemId === 'relic') {
             itemId = this.stats.equipment[slotOrItemId];
+            itemUid = this.stats.equipmentUid?.[slotOrItemId] || null;
         }
         if (!itemId) return 0;
-        // アイテムごとの強化値を優先
+        if (itemUid && this.stats.itemEnhanceLevels?.[itemUid] !== undefined) {
+            return this.stats.itemEnhanceLevels[itemUid];
+        }
+        // UID移行前のセーブとの互換。itemId単位の強化値も読み込む。
         if (this.stats.itemEnhanceLevels && this.stats.itemEnhanceLevels[itemId] !== undefined) {
             return this.stats.itemEnhanceLevels[itemId];
         }
@@ -1247,7 +1265,8 @@ export default class Player extends Phaser.Physics.Arcade.Sprite {
 
         if (!this.stats.itemEnhanceLevels) this.stats.itemEnhanceLevels = {};
         if (!this.stats.enhanceLevels) this.stats.enhanceLevels = { weapon: 0, armor: 0, relic: 0 };
-        const currentLevel = this.getEnhanceLevel(itemId);
+        const itemUid = this.stats.equipmentUid?.[slot] || itemId;
+        const currentLevel = this.getEnhanceLevel(slot);
 
         // 石の種類ごとの上限
         const stoneLimits = {
@@ -1303,7 +1322,7 @@ export default class Player extends Phaser.Physics.Arcade.Sprite {
         if (roll < successRate) {
             // 成功！
             const newLv = currentLevel + 1;
-            this.stats.itemEnhanceLevels[itemId] = newLv;
+            this.stats.itemEnhanceLevels[itemUid] = newLv;
             this.stats.enhanceLevels[slot] = newLv;
             this.applyEquipmentStats();
             this.saveStats();
@@ -1314,7 +1333,7 @@ export default class Player extends Phaser.Physics.Arcade.Sprite {
             // 失敗: +6以上は1段階下がるリスクあり（+5以下は据え置き）
             if (currentLevel >= 6) {
                 const newLv = Math.max(0, currentLevel - 1);
-                this.stats.itemEnhanceLevels[itemId] = newLv;
+                this.stats.itemEnhanceLevels[itemUid] = newLv;
                 this.stats.enhanceLevels[slot] = newLv;
                 this.applyEquipmentStats();
                 this.saveStats();
@@ -1381,7 +1400,7 @@ export default class Player extends Phaser.Physics.Arcade.Sprite {
         }
 
         // 装備の攻撃力倍率（例: 呪いの指輪で2倍）
-        atk *= (this.stats.atkMultiplier || 1);
+        atk *= (this.stats.atkMultiplier || 1) * (this.abyssRunBonuses?.attackMultiplier || 1);
 
         let amount = Math.ceil(atk * multiplier);
 
@@ -1389,7 +1408,8 @@ export default class Player extends Phaser.Physics.Arcade.Sprite {
         const elementalBonus = Object.values(this.stats.elementDamage || {}).reduce((sum, v) => sum + v, 0);
 
         // クリティカル判定
-        const isCrit = Math.random() < Math.min(this.stats.critChance || 0, COMBAT_CONFIG.CRIT_CHANCE_CAP);
+        const effectiveCritChance = (this.stats.critChance || 0) + (this.abyssRunBonuses?.critChance || 0);
+        const isCrit = Math.random() < Math.min(effectiveCritChance, COMBAT_CONFIG.CRIT_CHANCE_CAP);
         if (isCrit) {
             const critMult = this.stats.critDamageMultiplier || COMBAT_CONFIG.CRIT_MULTIPLIER;
             amount = Math.ceil(amount * critMult);
@@ -2050,6 +2070,8 @@ export default class Player extends Phaser.Physics.Arcade.Sprite {
         if (this.stats.damageReduction > 0) {
             finalAmount *= Math.max(0, 1 - this.stats.damageReduction);
         }
+        const runDamageReduction = Math.min(0.4, this.abyssRunBonuses?.damageReduction || 0);
+        if (runDamageReduction > 0) finalAmount *= 1 - runDamageReduction;
 
         // タンクスキル等によるダメージカットバフ (damage_cut_buff)
         if (this.activeBuffs['damage_cut_buff']) {

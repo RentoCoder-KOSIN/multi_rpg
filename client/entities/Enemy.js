@@ -63,6 +63,11 @@ export default class Enemy extends Phaser.Physics.Arcade.Sprite {
         // 属性（火・水・雷・風・土・光・闇）。武器属性との相性判定や、
         // プレイヤー防具属性との相性判定（敵の攻撃属性として）に使う
         this.element = serverData.element || stats.element || null;
+        this.phaseId = serverData.bossPhaseId || 'phase_1';
+        this.phaseName = serverData.bossPhaseName || '戦闘中';
+        this.phaseIndex = serverData.bossPhaseIndex || 0;
+        this.serverStatus = null;
+        this.statusLabel = null;
 
         // 敵AI設定
         this.detectRange = 180; // プレイヤー検出範囲（遠くから寄ってこないように調整）
@@ -207,6 +212,18 @@ export default class Enemy extends Phaser.Physics.Arcade.Sprite {
             this.nameText.setVisible(this.active);
         }
 
+        if (this.serverStatus && this.serverStatus.endTime <= Date.now()) this.serverStatus = null;
+        if (this.statusLabel) {
+            this.statusLabel.setVisible(this.active && !!this.serverStatus);
+            if (this.serverStatus) {
+                const remaining = Math.max(0, (this.serverStatus.endTime - Date.now()) / 1000);
+                const labels = { freeze: '❄ 凍結', paralyze: '⚡ 麻痺', poison: '☠ 毒', resist: '耐性中' };
+                this.statusLabel.setText(`${labels[this.serverStatus.type] || '状態異常'} ${remaining.toFixed(1)}s`);
+                this.statusLabel.setPosition(x, topY - (this.isBossSize() ? 34 : 28));
+                this.statusLabel.setDepth(this.y + 13);
+            }
+        }
+
         const sizeConfig = getEnemySizeConfig(this.type);
         const percent = Math.max(0, this.hp / this.maxHp);
         this.hpBar.width = sizeConfig.barWidth * percent;
@@ -239,6 +256,26 @@ export default class Enemy extends Phaser.Physics.Arcade.Sprite {
             // ゴールドドロップのビジュアルエフェクトは維持したいが、
             // サーバーからの確定値（goldValue）を使用するように考慮
             this.die();
+        }
+    }
+
+    setServerStatus(data) {
+        if (!this.isServerManaged || !data) return;
+        if (data.applied && data.type && data.endTime > Date.now()) {
+            this.serverStatus = { type: data.type, endTime: data.endTime };
+        } else if (data.resisted) {
+            const activeType = data.type && data.endTime > Date.now() ? data.type : 'resist';
+            const endTime = activeType === 'resist'
+                ? Math.max(Date.now() + 500, Number(data.resistUntil) || 0)
+                : Number(data.endTime);
+            this.serverStatus = { type: activeType, endTime };
+        }
+        if (this.serverStatus && !this.statusLabel) {
+            this.statusLabel = this.scene.add.text(this.x, this.y - 40, '', {
+                fontSize: '10px', fontFamily: UI_FONT, color: '#bfeaff',
+                stroke: '#101018', strokeThickness: 3,
+            }).setOrigin(0.5).setDepth(20);
+            this.on('destroy', () => this.statusLabel?.destroy());
         }
     }
 

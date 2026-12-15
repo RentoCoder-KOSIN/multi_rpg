@@ -540,6 +540,10 @@ const ENEMY_STATS = {
         exp: 500000,
         gold: 10000000,
         element: "fire", // 火属性: fireResist装備で被ダメージを軽減できる
+        bossPhases: [
+            { id: "dragon_enraged", name: "竜の怒り", threshold: 0.6, shape: "circle", engageRange: 300, radius: 125, windupMs: 850, cooldownMs: 2600, damageMultiplier: 1.15 },
+            { id: "dragon_cataclysm", name: "終焉の炎", threshold: 0.3, shape: "line", engageRange: 430, length: 360, width: 110, windupMs: 1000, cooldownMs: 2300, damageMultiplier: 1.35 },
+        ],
         drops: [
             { id: "dragon_scale_armor", chance: 0.2 },
             { id: "high_potion", chance: 1.0 },
@@ -741,6 +745,28 @@ const ENEMY_STATS = {
         ],
     }),
 };
+
+// Phase thresholds are shared as a baseline for every boss. The final dragon
+// keeps its hand-authored pattern above; other bosses receive element-themed
+// telegraphed attacks until their bespoke encounter patterns are authored.
+for (const enemy of Object.values(ENEMY_STATS)) {
+    if (enemy.size !== "boss" || enemy.bossPhases.length > 0) continue;
+    const elementName = {
+        fire: "炎", water: "氷", earth: "大地", wind: "嵐", dark: "深淵", light: "聖光",
+    }[enemy.element] || "魔力";
+    enemy.bossPhases = [
+        {
+            id: `${enemy.id}_enraged`, name: `${elementName}の怒り`, threshold: 0.6,
+            shape: "circle", engageRange: 290, radius: 118, windupMs: 950,
+            cooldownMs: 3000, damageMultiplier: 1.08,
+        },
+        {
+            id: `${enemy.id}_ultimate`, name: `${elementName}の奥義`, threshold: 0.3,
+            shape: "line", engageRange: 400, length: 325, width: 96, windupMs: 1100,
+            cooldownMs: 2800, damageMultiplier: 1.2,
+        },
+    ];
+}
 
 // ATK に ENEMY_ATK_SCALE を掛けて最終的な攻撃力を求める（最低1は保証する）
 function scaledAtk(rawAtk) {

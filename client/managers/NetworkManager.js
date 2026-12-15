@@ -265,6 +265,19 @@ export default class NetworkManager {
             const e = this.enemies[data.id];
             if (e) {
                 e.setPosition(data.x, data.y);
+                if (data.phaseId) {
+                    e.phaseId = data.phaseId;
+                    e.phaseName = data.phaseName || data.phaseId;
+                    e.phaseIndex = data.phaseIndex || 0;
+                }
+            }
+        });
+        this.socket.on("bossPhaseChanged", (data) => {
+            const e = this.enemies[data.enemyId];
+            if (e) {
+                e.phaseId = data.phaseId;
+                e.phaseName = data.phaseName || data.phaseId;
+                e.phaseIndex = data.phaseIndex || 0;
             }
         });
         this.socket.on("enemyAttackTelegraph", (data) => {
@@ -276,6 +289,10 @@ export default class NetworkManager {
                 e.hp = data.hp;
                 e.maxHp = data.maxHp;
             }
+        });
+        this.socket.on("enemyStatusChanged", (data) => {
+            const enemy = this.enemies[data.id];
+            enemy?.setServerStatus?.(data);
         });
 
         // ===== サーバー側AI による攻撃 =====
@@ -424,6 +441,7 @@ export default class NetworkManager {
             abyssStarted: 'onAbyssStarted',
             abyssFloorCleared: 'onAbyssFloorCleared',
             abyssFloorStarted: 'onAbyssFloorStarted',
+            abyssBoonChosen: 'onAbyssBoonChosen',
             abyssRunInvalid: 'onAbyssRunInvalid'
         };
         Object.entries(abyssEvents).forEach(([event, callbackName]) => {
@@ -702,6 +720,7 @@ export default class NetworkManager {
     abyssStart() { return this.emitWithAck('abyssStart'); }
     abyssSync() { return this.emitWithAck('abyssSync'); }
     abyssAdvance(floor) { if (this.socket && this.socket.connected) this.socket.emit('abyssAdvance', { floor }); }
+    abyssChooseBoon(boonId) { return this.emitWithAck('abyssChooseBoon', { boonId }); }
 
     // パーティー系
     inviteToParty(targetId) {

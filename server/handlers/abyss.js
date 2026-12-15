@@ -28,4 +28,8 @@ module.exports = function registerAbyssHandlers(socket, { abyssService }) {
     socket.on("abyssSync", (_data, ack) => {
         reply(ack, abyssService.sync(playerId));
     });
+
+    socket.on("abyssChooseBoon", (data, ack) => {
+        reply(ack, abyssService.chooseBoon(playerId, String(data?.boonId || "")));
+    });
 };

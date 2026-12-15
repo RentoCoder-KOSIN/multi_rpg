@@ -23,6 +23,7 @@ export function isAnyWindowOpen(scene) {
         scene.tradeUI?.isOpen ||
         scene.craftingUI?.isOpen ||
         scene.friendWarpDialogUI?.isOpen ||
+        scene.abyssBoonPickerOpen ||
         scene.sideMenuUI?.isExpanded ||
         (scene.settingsUI && scene.settingsUI.visible)
     );

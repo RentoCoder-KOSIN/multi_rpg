@@ -1,5 +1,7 @@
 const { enemies, parties, playerToParty, players } = require("../state");
 const { findSocketByPlayerId } = require("../utils/socketUtils");
+const { validateEnemyHit, sanitizeStatusDuration, applyControlStatus } = require("../utils/combatValidation");
+const { isBossType } = require("../data/enemyStats");
 
 // ドロップ抽選（当たったアイテムIDの配列を返す）
 function rollDrops(enemy) {
@@ -46,21 +48,36 @@ module.exports = function registerEnemyHandlers(socket, { io, aiManager, enemySe
         });
     }
 
-    socket.on("enemyHit", ({ id, damage, freezeMs, paralyzeMs }) => {
+    socket.on("enemyHit", (data = {}) => {
         const mapKey = socket.data.map;
+        const { id, damage } = data;
         const enemy = enemies[mapKey]?.[id];
         if (!enemy) return;
 
-        enemy.hp -= damage;
-
-        // 凍結効果（氷属性武器など）: 一定時間、移動と攻撃を止める
-        if (freezeMs > 0) {
-            enemy.frozenUntil = Date.now() + freezeMs;
+        const validation = validateEnemyHit({ player: players[playerId], mapKey, enemy, damage });
+        if (!validation.ok) {
+            socket.emit("enemyStatUpdate", { id, hp: enemy.hp, maxHp: enemy.maxHp });
+            return;
         }
 
-        // 麻痺効果（風属性武器など）: 凍結と同様、一定時間移動と攻撃を止める
-        if (paralyzeMs > 0) {
-            enemy.paralyzedUntil = Date.now() + paralyzeMs;
+        enemy.hp -= validation.damage;
+
+        // クライアントから届く状態異常時間は上限を設け、ボスは成功ごとに耐性時間を得る。
+        const freezeMs = sanitizeStatusDuration(data.freezeMs);
+        const paralyzeMs = sanitizeStatusDuration(data.paralyzeMs);
+        const requestedType = freezeMs > 0 ? "freeze" : (paralyzeMs > 0 ? "paralyze" : null);
+        if (requestedType) {
+            const status = applyControlStatus(enemy, requestedType, freezeMs || paralyzeMs, {
+                boss: isBossType(enemy.type),
+            });
+            io.to(`map:${mapKey}`).emit("enemyStatusChanged", {
+                id: enemy.id,
+                type: status.type,
+                applied: status.applied,
+                resisted: status.resisted,
+                endTime: status.endTime,
+                resistUntil: status.resistUntil,
+            });
         }
 
         if (enemy.hp <= 0) {
