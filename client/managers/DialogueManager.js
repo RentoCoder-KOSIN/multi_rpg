@@ -10,7 +10,7 @@ export default class DialogueManager {
         this.isTalking = false;
         this.currentNPC = null;
 
-        const width = 700;
+        const width = scene.sys.game.device.os.desktop ? 700 : Math.max(220, Math.min(700, scene.scale.width - 20));
         const height = 180;
         const sceneWidth = scene.scale.width;
         const sceneHeight = scene.scale.height;
@@ -81,6 +81,7 @@ export default class DialogueManager {
                 const title = questDef.title || questId;
                 this.startTypewriter(`クエスト「${title}」を受けますか？ y/n`);
                 this.choiceText.setVisible(true);
+                this.showBinaryTouchChoices();
 
                 this.choiceHandler = (event) => {
                     const key = event.key.toLowerCase();
@@ -93,6 +94,7 @@ export default class DialogueManager {
                     } else return;
 
                     this.choiceText.setVisible(false);
+                    this.clearBinaryTouchChoices();
                     this.scene.input.keyboard.off('keydown', this.choiceHandler);
                     this.isTalking = false;
                     npc.talking = false;
@@ -115,6 +117,7 @@ export default class DialogueManager {
                 const title = quest?.title || questId;
                 this.startTypewriter(`クエスト「${title}」を報告しますか？ y/n`);
                 this.choiceText.setVisible(true);
+                this.showBinaryTouchChoices();
 
                 this.choiceHandler = (event) => {
                     const key = event.key.toLowerCase();
@@ -129,6 +132,7 @@ export default class DialogueManager {
                     } else return;
 
                     this.choiceText.setVisible(false);
+                    this.clearBinaryTouchChoices();
                     this.scene.input.keyboard.off('keydown', this.choiceHandler);
                     this.isTalking = false;
                     npc.talking = false;
@@ -178,11 +182,13 @@ export default class DialogueManager {
 
                     this.startTypewriter(`【無限の深淵】の待機室に入りますか？\n(最高到達記録: 第 ${maxFloor} 層 / パーティーの仲間にも通知されます)  [Y] 入る / [N] 準備する`);
                     this.choiceText.setVisible(true);
+                    this.showBinaryTouchChoices();
 
                     this.choiceHandler = (event) => {
                         const key = event.key.toLowerCase();
                         if (key === 'y') {
                             this.choiceText.setVisible(false);
+                            this.clearBinaryTouchChoices();
                             this.scene.input.keyboard.off('keydown', this.choiceHandler);
                             this.showSystemMessage("深淵へのゲートが開かれた…！");
 
@@ -198,6 +204,7 @@ export default class DialogueManager {
                             });
                         } else if (key === 'n') {
                             this.choiceText.setVisible(false);
+                            this.clearBinaryTouchChoices();
                             this.scene.input.keyboard.off('keydown', this.choiceHandler);
                             this.showSystemMessage("また覚悟が決まったら声をかけてくれ。");
                             this.scene.time.delayedCall(1200, () => {
@@ -223,6 +230,7 @@ export default class DialogueManager {
             const reselectMsg = (canReselect && qm.isFinished(npc.questId)) ? "【職業再選択】\n" : "";
             this.startTypewriter(`${reselectMsg}職業を「${job.name}」に変更しますか？ y/n`);
             this.choiceText.setVisible(true);
+            this.showBinaryTouchChoices();
 
             this.choiceHandler = (event) => {
                 const key = event.key.toLowerCase();
@@ -234,6 +242,7 @@ export default class DialogueManager {
                 } else return;
 
                 this.choiceText.setVisible(false);
+                this.clearBinaryTouchChoices();
                 this.scene.input.keyboard.off('keydown', this.choiceHandler);
                 this.isTalking = false;
                 npc.talking = false;
@@ -272,10 +281,10 @@ export default class DialogueManager {
             this.choiceText.setText('数字キーで選択 (1-' + jobList.length + ') その他でキャンセル');
             this.choiceText.setVisible(true);
 
-            this.choiceHandler = (event) => {
-                const key = event.key;
-                const index = parseInt(key) - 1;
+            // Touch users need direct choices; numeric keyboard shortcuts remain available.
+            if (this.scene.isMobile) this.showJobTouchChoices(jobList);
 
+            const chooseJob = (index) => {
                 if (index >= 0 && index < jobList.length) {
                     const selectedJob = jobList[index];
                     const player = this.scene.player;
@@ -326,11 +335,18 @@ export default class DialogueManager {
 
                 this.choiceText.setVisible(false);
                 this.choiceText.setText('[Y] はい  /  [N] いいえ'); // 元に戻す
+                this.clearJobTouchChoices();
                 this.scene.input.keyboard.off('keydown', this.choiceHandler);
                 this.isTalking = false;
                 npc.talking = false;
                 this.currentNPC = null;
             };
+            this.choiceHandler = (event) => {
+                const index = parseInt(event.key, 10) - 1;
+                if (index >= 0 && index < jobList.length) chooseJob(index);
+                else chooseJob(-1);
+            };
+            this._chooseJobFromTouch = chooseJob;
             this.scene.input.keyboard.on('keydown', this.choiceHandler);
             return;
         }
@@ -356,6 +372,78 @@ export default class DialogueManager {
         this.scene.input.keyboard.on('keydown-SPACE', this.showNextLine);
     }
 
+    showJobTouchChoices(jobList) {
+        this.clearJobTouchChoices();
+        const width = this.scene.scale.width;
+        const height = this.scene.scale.height;
+        const cols = width < 440 ? 1 : 2;
+        const gap = 8;
+        const cardW = Math.min(250, (width - 24 - gap * (cols - 1)) / cols);
+        const cardH = 48;
+        const rows = Math.ceil(jobList.length / cols);
+        const panelH = rows * cardH + (rows - 1) * gap + 52;
+        const top = Math.max(12, (height - panelH) / 2);
+        const panel = this.scene.add.rectangle(width / 2, top + panelH / 2, Math.min(width - 12, cols * cardW + (cols - 1) * gap + 16), panelH, 0x101827, 0.97)
+            .setStrokeStyle(2, 0x8bd3ff, 0.95).setScrollFactor(0).setDepth(180000);
+        const title = this.scene.add.text(width / 2, top + 24, '職業を選択', {
+            fontFamily: UI_FONT, fontSize: '18px', color: '#ffffff', stroke: '#000000', strokeThickness: 3
+        }).setOrigin(0.5).setScrollFactor(0).setDepth(180001);
+        this.jobTouchObjects = [panel, title];
+        const startY = top + 55 + cardH / 2;
+        jobList.forEach((job, index) => {
+            const col = index % cols;
+            const row = Math.floor(index / cols);
+            const x = width / 2 + (col - (cols - 1) / 2) * (cardW + gap);
+            const y = startY + row * (cardH + gap);
+            const bg = this.scene.add.rectangle(x, y, cardW, cardH, 0x213b5b, 1)
+                .setStrokeStyle(2, 0x6ebdff, 0.9).setInteractive({ useHandCursor: true })
+                .setScrollFactor(0).setDepth(180002);
+            const label = this.scene.add.text(x, y, job.name, {
+                fontFamily: UI_FONT, fontSize: '15px', color: '#ffffff', align: 'center',
+                wordWrap: { width: cardW - 12 }, stroke: '#000000', strokeThickness: 2
+            }).setOrigin(0.5).setScrollFactor(0).setDepth(180003);
+            bg.on('pointerdown', (pointer, localX, localY, event) => {
+                event?.stopPropagation();
+                this._chooseJobFromTouch?.(index);
+            });
+            this.jobTouchObjects.push(bg, label);
+        });
+    }
+
+    showBinaryTouchChoices() {
+        if (!this.scene.isMobile) return;
+        this.clearBinaryTouchChoices();
+        const width = this.scene.scale.width;
+        const y = this.scene.scale.height - 42;
+        const makeButton = (x, label, key, color) => {
+            const bg = this.scene.add.rectangle(x, y, 108, 42, color, 1)
+                .setStrokeStyle(2, 0xffffff, 0.9).setInteractive({ useHandCursor: true })
+                .setScrollFactor(0).setDepth(170000);
+            const text = this.scene.add.text(x, y, label, {
+                fontFamily: UI_FONT, fontSize: '16px', color: '#ffffff', stroke: '#000000', strokeThickness: 3
+            }).setOrigin(0.5).setScrollFactor(0).setDepth(170001);
+            bg.on('pointerdown', (pointer, localX, localY, event) => {
+                event?.stopPropagation();
+                this.choiceHandler?.({ key });
+            });
+            this.binaryTouchObjects.push(bg, text);
+        };
+        this.binaryTouchObjects = [];
+        makeButton(width / 2 - 62, 'はい', 'y', 0x267344);
+        makeButton(width / 2 + 62, 'いいえ', 'n', 0x8c3540);
+    }
+
+    clearBinaryTouchChoices() {
+        this.binaryTouchObjects?.forEach(object => object.destroy());
+        this.binaryTouchObjects = null;
+    }
+
+    clearJobTouchChoices() {
+        this.jobTouchObjects?.forEach(object => object.destroy());
+        this.jobTouchObjects = null;
+        this._chooseJobFromTouch = null;
+    }
+
     showDialogueUI() {
         [this.chatBoxBg, this.chatBoxInner, this.chatText, this.continueText].forEach(obj => {
             obj.setVisible(true);
@@ -368,6 +456,8 @@ export default class DialogueManager {
     }
 
     hideDialogueUI() {
+        this.clearJobTouchChoices();
+        this.clearBinaryTouchChoices();
         this.scene.tweens.add({
             targets: [this.chatBoxBg, this.chatBoxInner, this.nameBox, this.nameText, this.chatText, this.continueText, this.choiceText],
             alpha: 0,

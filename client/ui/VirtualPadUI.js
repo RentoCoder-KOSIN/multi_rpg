@@ -1,6 +1,7 @@
 import { UI_FONT } from '../fontConfig.js';
 import { pinToScreen } from '../utils/screenFixed.js';
 import { getUILayout } from './UILayoutManager.js';
+import { beginBasicAim } from '../systems/aim.js';
 export default class VirtualPadUI {
     constructor(scene) {
         this.scene = scene;
@@ -18,20 +19,25 @@ export default class VirtualPadUI {
         this.movementContainer = this.scene.add.container(0, 0).setScrollFactor(0).setDepth(150000);
         pinToScreen(this.movementContainer);
         getUILayout(this.scene).register('virtualDpad', this.movementContainer);
-        this.createActionButton(72, 0, '◀', '#8bd3ff', () => this.setMove('left', true), 'Move left', { onRelease: () => this.setMove('left', false), onCancel: () => this.setMove('left', false) }, this.movementContainer);
-        this.createActionButton(216, 0, '▶', '#8bd3ff', () => this.setMove('right', true), 'Move right', { onRelease: () => this.setMove('right', false), onCancel: () => this.setMove('right', false) }, this.movementContainer);
-        this.createActionButton(144, -72, '▲', '#8bd3ff', () => this.setMove('up', true), 'Move up', { onRelease: () => this.setMove('up', false), onCancel: () => this.setMove('up', false) }, this.movementContainer);
-        this.createActionButton(144, 72, '▼', '#8bd3ff', () => this.setMove('down', true), 'Move down', { onRelease: () => this.setMove('down', false), onCancel: () => this.setMove('down', false) }, this.movementContainer);
+        this.createJoystick();
 
         // 会話ボタン (Cキー相当)
-        this.createActionButton(-100, 0, '💬', '#ffff00', () => {
+        this.createActionButton(-280, 0, '💬', '#ffff00', () => {
             this.scene.handleInteraction();
         }, 'Talk');
 
+        // Hold to show the attack range, then release to perform the basic attack.
+        const attackOwner = 'touch-basic-attack';
+        this.createActionButton(-280, -160, '攻撃', '#ff9b6b',
+            () => beginBasicAim(this.scene, attackOwner), 'Basic attack', {
+                onRelease: () => this.scene.releaseAim(attackOwner),
+                onCancel: () => this.scene.cancelAim(attackOwner)
+            });
+
         // スキルボタン 1, 2, 3：押している間は範囲表示、離したら発動（指をボタンの外へ滑らせると中断）
-        this.createSkillButton(0, -100, '1', 0);
-        this.createSkillButton(60, -60, '2', 1);
-        this.createSkillButton(100, 0, '3', 2);
+        this.createSkillButton(-230, -100, '1', 0);
+        this.createSkillButton(-170, -60, '2', 1);
+        this.createSkillButton(-110, 0, '3', 2);
 
         this.fitControlsToWidth();
         this.scene.scale.on('resize', this.fitControlsToWidth, this);
@@ -42,6 +48,61 @@ export default class VirtualPadUI {
         const width = (this.scene.scale.gameSize || this.scene.scale).width;
         this.movementContainer?.setScale(Math.min(1, Math.max(0.65, (width - 24) / 288)));
         this.container?.setScale(Math.min(1, Math.max(0.65, (width - 24) / 270)));
+    }
+
+    createJoystick() {
+        const cx = 144;
+        const cy = 85;
+        this.joystickRadius = 56;
+        this.joystickPointerId = null;
+        this.joystickBase = this.scene.add.circle(cx, cy, 68, 0x101827, 0.48)
+            .setStrokeStyle(3, 0x8bd3ff, 0.78)
+            .setInteractive(new Phaser.Geom.Circle(0, 0, 68), Phaser.Geom.Circle.Contains);
+        this.joystickThumb = this.scene.add.circle(cx, cy, 30, 0x8bd3ff, 0.68).setStrokeStyle(2, 0xffffff, 0.9);
+        this.movementContainer.add([this.joystickBase, this.joystickThumb]);
+        this.joystickBase.on('pointerdown', (pointer, localX, localY, event) => {
+            event?.stopPropagation();
+            this.joystickPointerId = pointer.id;
+            this.updateJoystick(pointer);
+        });
+        this.joystickMoveHandler = pointer => {
+            if (this.joystickPointerId === pointer.id && pointer.isDown) this.updateJoystick(pointer);
+        };
+        this.joystickUpHandler = pointer => {
+            if (this.joystickPointerId !== pointer.id) return;
+            this.joystickPointerId = null;
+            this.joystickThumb.setPosition(cx, cy);
+            this.scene.touchMovement = { left: false, right: false, up: false, down: false };
+        };
+        this.scene.input.on('pointermove', this.joystickMoveHandler);
+        this.scene.input.on('pointerup', this.joystickUpHandler);
+        this.scene.input.on('pointerupoutside', this.joystickUpHandler);
+        this.scene.events.once('shutdown', () => {
+            this.scene.input.off('pointermove', this.joystickMoveHandler);
+            this.scene.input.off('pointerup', this.joystickUpHandler);
+            this.scene.input.off('pointerupoutside', this.joystickUpHandler);
+        });
+    }
+
+    updateJoystick(pointer) {
+        const scale = this.movementContainer.scaleX || 1;
+        const cx = 144;
+        const cy = 85;
+        let dx = (pointer.x - this.movementContainer.x) / scale - cx;
+        let dy = (pointer.y - this.movementContainer.y) / scale - cy;
+        const length = Math.hypot(dx, dy);
+        if (length > this.joystickRadius) {
+            dx *= this.joystickRadius / length;
+            dy *= this.joystickRadius / length;
+        }
+        this.joystickThumb.setPosition(cx + dx, cy + dy);
+        const active = length > 10;
+        this.scene.touchMovement = {
+            left: active && dx < -12,
+            right: active && dx > 12,
+            up: active && dy < -12,
+            down: active && dy > 12
+        };
     }
 
     setMove(direction, pressed) {
@@ -65,6 +126,7 @@ export default class VirtualPadUI {
         }).setOrigin(0.5);
 
         btn.add([bg, txt]);
+        btn.setName(name);
         btn.setSize(70, 70);
         btn.setInteractive({ useHandCursor: true });
 

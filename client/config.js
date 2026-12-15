@@ -47,6 +47,8 @@ console.log("[Config] Peer Learning Settings:", PEER_LEARNING_CONFIG);
 
 const config = {
     type: Phaser.AUTO,
+    // Allow movement on the left while attacking or using a skill on the right.
+    input: { activePointers: 3 },
     // 解像度は表示領域の縦横比に合わせる（utils/gameSize.js）。実行中の変化は main.js が追従する。
     ...computeGameSize(document.getElementById('game-root')),
     parent: 'game-root',

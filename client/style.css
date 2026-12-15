@@ -150,7 +150,7 @@ canvas {
 }
 
 /* Mobile action RPG layout: keep the play field clear for movement and skills. */
-@media (max-width: 700px) {
+@media (max-width: 700px), (pointer: coarse) and (max-width: 900px) {
     #game-sidebar,
     #game-sidebar.is-active {
         display: none;
