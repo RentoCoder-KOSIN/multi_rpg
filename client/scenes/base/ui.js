@@ -126,10 +126,16 @@ export function createGameUI(scene, config) {
         scene.isMobile = hasTouch || window.innerWidth <= 768;
         scene.virtualPadUI?.container?.setVisible(scene.isMobile);
         scene.virtualPadUI?.movementContainer?.setVisible(scene.isMobile);
+        scene.skillBarUI?.container?.setVisible(!scene.isMobile);
+        scene.keyHelpBarUI?.container?.setVisible(!scene.isMobile);
+        document.getElementById('game-sidebar')?.classList.toggle('is-mobile-layout', scene.isMobile);
+        if (!scene.isMobile) document.getElementById('game-sidebar')?.classList.remove('mobile-stats-open');
     };
     updateMobileMode();
     window.addEventListener('resize', updateMobileMode);
+    scene.scale.on('resize', updateMobileMode);
     scene.events.once('shutdown', () => window.removeEventListener('resize', updateMobileMode));
+    scene.events.once('shutdown', () => scene.scale.off('resize', updateMobileMode));
 }
 
 // The tutorial map starts the job-selection quest automatically

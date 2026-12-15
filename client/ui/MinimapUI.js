@@ -1,5 +1,7 @@
 import { UI_LAYOUT } from './uiLayout.js';
 import { getUILayout } from './UILayoutManager.js';
+import { pinToScreen } from '../utils/screenFixed.js';
+import { getSafeAreaInsets } from '../utils/safeArea.js';
 
 /**
  * Minimap UI - 安定版レーダー形式ミニマップ（マスク不使用）
@@ -49,6 +51,7 @@ export default class MinimapUI {
         this._lastTerrainTileX = null;
         this._lastTerrainTileY = null;
         this._lastTerrainMapKey = null;
+        this.mobileExpanded = false;
 
         this.createUI();
     }
@@ -58,6 +61,7 @@ export default class MinimapUI {
         this.container = this.scene.add.container(0, 0);
         this.container.setScrollFactor(0);
         this.container.setDepth(5000); // 確実に最前面へ
+        pinToScreen(this.container);
         getUILayout(this.scene).register('minimap', this.container);
 
         // 背景
@@ -84,6 +88,36 @@ export default class MinimapUI {
             fontWeight: 'bold'
         }).setOrigin(0.5);
         this.container.add(nText);
+
+        if (this.scene.isMobile) {
+            this.mapHitTarget = this.scene.add.circle(this.radius, this.radius, this.radius, 0xffffff, 0)
+                .setInteractive(new Phaser.Geom.Circle(0, 0, this.radius), Phaser.Geom.Circle.Contains);
+            this.mapHitTarget.on('pointerdown', (pointer, x, y, event) => {
+                event?.stopPropagation();
+                this.mobileExpanded = !this.mobileExpanded;
+                this.applyMobileSize();
+            });
+            this.container.add(this.mapHitTarget);
+            this.applyMobileSize();
+            this.onMobileResize = () => this.applyMobileSize();
+            this.scene.scale.on('resize', this.onMobileResize);
+            this.scene.events.once('shutdown', () => this.scene.scale.off('resize', this.onMobileResize));
+        }
+    }
+
+    applyMobileSize() {
+        if (!this.scene.isMobile) return;
+        const width = (this.scene.scale.gameSize || this.scene.scale).width;
+        const safe = getSafeAreaInsets(this.scene);
+        const availableWidth = width - safe.left - safe.right;
+        const compactSize = Math.min(120, Math.max(82, availableWidth * 0.3));
+        const displaySize = this.mobileExpanded ? Math.min(180, availableWidth - 24) : compactSize;
+        getUILayout(this.scene).define('minimap', {
+            anchor: 'top-right', margin: { x: 15 + safe.right, y: 15 + safe.top },
+            size: { w: displaySize, h: displaySize }
+        });
+        this.scene.uiLayout.setSize('minimap', displaySize, displaySize);
+        this.container.setScale(displaySize / this.size);
     }
 
     // 中心からの距離が円の中にあるかチェックするヘルパー

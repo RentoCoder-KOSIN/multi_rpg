@@ -64,7 +64,12 @@ export default class PlayerStatsUI {
         // 内容が変わった時だけDOMを書き換える（スクロール位置・選択を保つ）
         if (html === this._lastHtml) return;
         this._lastHtml = html;
-        this.panel.innerHTML = html;
+        this.panel.innerHTML = this.scene.isMobile
+            ? `<button type="button" class="mobile-stats-close">情報を閉じる　×</button>${html}`
+            : html;
+        this.panel.querySelector('.mobile-stats-close')?.addEventListener('click', () => {
+            this.sidebar?.classList.remove('mobile-stats-open');
+        });
     }
 
     buildHtml(stats) {

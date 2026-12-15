@@ -2,6 +2,7 @@ import { UI_FONT } from '../fontConfig.js';
 import { pinToScreen } from '../utils/screenFixed.js';
 import { UI_LAYOUT } from './uiLayout.js';
 import { getUILayout } from './UILayoutManager.js';
+import { getSafeAreaInsets } from '../utils/safeArea.js';
 
 // Menu buttons. To add a button, add one line here.
 //   ui: name of the scene property that holds the window (must have toggle())
@@ -19,6 +20,7 @@ const MENU_ITEMS = [
     { icon: '👥', label: 'Pty', key: 'V', color: '#00ff00', ui: 'partyUI' },
     { icon: '💬', label: 'Chat', key: 'T', color: '#c080ff', ui: 'chatUI' },
     { icon: '⚙️', label: 'Set', key: 'O', color: '#aaaaaa', ui: 'settingsUI' },
+    { icon: '🧭', label: 'Guide', key: 'H', color: '#ffbb44', ui: 'tutorialGuideUI' },
     { icon: '📖', label: 'Help', key: 'H', color: '#ffbb44', ui: 'keyGuideWindowUI' }
 ];
 
@@ -43,7 +45,13 @@ export default class SideMenuUI {
         // Container origin = center of the toggle button (position is managed by UILayoutManager)
         this.container = this.scene.add.container(0, 0).setScrollFactor(0).setDepth(300000);
         pinToScreen(this.container);
-        getUILayout(this.scene).register('menu', this.container);
+        const layout = getUILayout(this.scene);
+        this.safeInsets = getSafeAreaInsets(this.scene);
+        if (this.scene.isMobile) layout.define('menu', {
+            anchor: 'bottom-center', margin: { x: (this.safeInsets.left - this.safeInsets.right) / 2, y: 34 + this.safeInsets.bottom },
+            size: { w: 52, h: 52 }, origin: { x: 0.5, y: 0.5 }
+        });
+        layout.register('menu', this.container);
 
         // Toggle button (hamburger)
         this.toggleBtn = this.scene.add.container(0, 0);
@@ -51,7 +59,7 @@ export default class SideMenuUI {
         const toggleIcon = this.scene.add.text(0, -5, '☰', {
             fontSize: '20px', color: '#ffffff', fontFamily: 'Arial'
         }).setOrigin(0.5);
-        const toggleLabel = this.scene.add.text(0, 12, '[M]', {
+        const toggleLabel = this.scene.add.text(0, 12, this.scene.isMobile ? 'MENU' : '[M]', {
             fontSize: '9px', color: '#ffd700', fontFamily: UI_FONT
         }).setOrigin(0.5);
 
@@ -78,21 +86,38 @@ export default class SideMenuUI {
         this.menuItems = this.scene.add.container(0, 0).setVisible(false);
         this.container.add(this.menuItems);
 
-        MENU_ITEMS.forEach((item, index) => {
-            const y = toggleRadius + ITEM_GAP_FROM_TOGGLE + ITEM_RADIUS + index * ITEM_SPACING;
-            this.buttons.push(this.createItemButton(item, y));
-        });
+        if (this.scene.isMobile) {
+            const width = (this.scene.scale.gameSize || this.scene.scale).width;
+            const panel = this.scene.add.rectangle(0, -222, Math.min(width - 16, 360), 430, 0x0b1324, 0.97)
+                .setStrokeStyle(2, 0x4a90e2, 0.9).setInteractive();
+            panel.on('pointerdown', (pointer, x, y, event) => event?.stopPropagation());
+            this.menuItems.add(panel);
+            const gapX = Math.min(56, Math.max(42, (width - 110) / 2));
+            MENU_ITEMS.forEach((item, index) => {
+                const col = index % 2;
+                const row = Math.floor(index / 2);
+                const x = col === 0 ? -gapX : gapX;
+                const y = -410 + row * 54;
+                this.buttons.push(this.createItemButton(item, { x, y }, true));
+            });
+        } else {
+            MENU_ITEMS.forEach((item, index) => {
+                const y = toggleRadius + ITEM_GAP_FROM_TOGGLE + ITEM_RADIUS + index * ITEM_SPACING;
+                this.buttons.push(this.createItemButton(item, { x: 0, y }));
+            });
+        }
     }
 
-    createItemButton(item, y) {
-        const hit = ITEM_RADIUS * 2;
+    createItemButton(item, position, mobile = false) {
+        const radius = mobile ? 22 : ITEM_RADIUS;
+        const hit = radius * 2;
         const color = Phaser.Display.Color.HexStringToColor(item.color).color;
 
-        const btn = this.scene.add.container(0, y);
-        const bg = this.scene.add.circle(0, 0, ITEM_RADIUS, 0x1a1a2e, 0.9).setStrokeStyle(2, color);
-        const icon = this.scene.add.text(0, -5, item.icon, { fontSize: '28px' }).setOrigin(0.5);
-        const keyLabel = this.scene.add.text(0, 20, `[${item.key}]`, {
-            fontSize: '11px', fontFamily: UI_FONT, color: '#ffffff'
+        const btn = this.scene.add.container(position.x, position.y);
+        const bg = this.scene.add.circle(0, 0, radius, 0x1a1a2e, 0.96).setStrokeStyle(2, color);
+        const icon = this.scene.add.text(0, mobile ? -7 : -5, item.icon, { fontSize: mobile ? '19px' : '28px' }).setOrigin(0.5);
+        const keyLabel = this.scene.add.text(0, mobile ? 11 : 20, mobile ? item.label : `[${item.key}]`, {
+            fontSize: mobile ? '9px' : '11px', fontFamily: UI_FONT, color: '#ffffff'
         }).setOrigin(0.5);
 
         btn.add([bg, icon, keyLabel]);

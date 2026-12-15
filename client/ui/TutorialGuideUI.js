@@ -1,6 +1,7 @@
 import { UI_FONT } from '../fontConfig.js';
 import { TUTORIAL_STEPS } from '../data/tutorialSteps.js';
 import { isAnyWindowOpen } from '../utils/uiState.js';
+import { getSafeAreaInsets } from '../utils/safeArea.js';
 
 // 初回プレイ中に、「次に何をするか」と「なぜそれをするのか」を手順ごとに案内する常駐ガイド。
 // 手順の中身は data/tutorialSteps.js（ここは表示と達成判定の仕組みだけ）。
@@ -27,13 +28,14 @@ const WINDOW_FLAGS = [
 export default class TutorialGuideUI {
     constructor(scene) {
         this.scene = scene;
-        this.minimized = false;
+        this.minimized = !!scene.isMobile;
         this.doneIds = null; // 初回の描画では「完了通知」を出さないための比較用
 
         const { width } = scene.scale;
-        this.panelWidth = Math.min(PANEL_WIDTH, width - 24);
+        const safe = getSafeAreaInsets(scene);
+        this.panelWidth = scene.isMobile ? Math.min(280, width - safe.left - safe.right - 24) : Math.min(PANEL_WIDTH, width - 24);
 
-        this.container = scene.add.container(width - this.panelWidth / 2 - 12, 98)
+        this.container = scene.add.container(width - this.panelWidth / 2 - 12 - safe.right, scene.isMobile ? 142 + safe.top : 98)
             .setScrollFactor(0)
             .setDepth(290000);
 
@@ -78,6 +80,16 @@ export default class TutorialGuideUI {
         this.unsubscribe = scene.questManager?.onUpdate(() => this.refresh(), scene);
         scene.events.once('shutdown', () => this.destroy());
         scene.events.once('destroy', () => this.destroy());
+        if (scene.isMobile) {
+            this.onMobileResize = () => {
+                const insets = getSafeAreaInsets(scene);
+                const size = scene.scale.gameSize || scene.scale;
+                const fitScale = Math.min(1, (size.width - insets.left - insets.right - 24) / this.panelWidth);
+                this.container.setScale(fitScale).setPosition(size.width - (this.panelWidth * fitScale) / 2 - 12 - insets.right, 142 + insets.top);
+            };
+            scene.scale.on('resize', this.onMobileResize);
+            scene.events.once('shutdown', () => scene.scale.off('resize', this.onMobileResize));
+        }
     }
 
     canRecordInput() {

@@ -2,10 +2,17 @@ import { UI_FONT } from '../fontConfig.js';
 import { pinToScreen } from '../utils/screenFixed.js';
 import { getUILayout } from './UILayoutManager.js';
 import { beginBasicAim } from '../systems/aim.js';
+import { TOTAL_SKILL_SLOTS } from '../gameConstants.js';
+import { SKILLS } from '../data/skills.js';
+import { ITEMS } from '../data/items.js';
+import { getSkillCooldownMs, getSkillMpCost } from '../systems/combat.js';
+import { getSafeAreaInsets } from '../utils/safeArea.js';
 export default class VirtualPadUI {
     constructor(scene) {
         this.scene = scene;
         this.container = null;
+        this.skillPage = 0;
+        this.actionButtons = [];
         this.createUI();
     }
 
@@ -15,39 +22,65 @@ export default class VirtualPadUI {
         pinToScreen(this.container);
         getUILayout(this.scene).register('virtualPad', this.container);
 
-        this.scene.touchMovement = { left: false, right: false, up: false, down: false };
+        this.scene.touchMovement = { x: 0, y: 0 };
         this.movementContainer = this.scene.add.container(0, 0).setScrollFactor(0).setDepth(150000);
         pinToScreen(this.movementContainer);
         getUILayout(this.scene).register('virtualDpad', this.movementContainer);
         this.createJoystick();
 
         // 会話ボタン (Cキー相当)
-        this.createActionButton(-280, 0, '💬', '#ffff00', () => {
+        this.createActionButton(-200, -100, '💬', '#ffff00', () => {
             this.scene.handleInteraction();
         }, 'Talk');
 
         // Hold to show the attack range, then release to perform the basic attack.
         const attackOwner = 'touch-basic-attack';
-        this.createActionButton(-280, -160, '攻撃', '#ff9b6b',
+        this.createActionButton(-58, 0, '攻撃', '#ff9b6b',
             () => beginBasicAim(this.scene, attackOwner), 'Basic attack', {
                 onRelease: () => this.scene.releaseAim(attackOwner),
                 onCancel: () => this.scene.cancelAim(attackOwner)
-            });
+            }, this.container, 42);
 
-        // スキルボタン 1, 2, 3：押している間は範囲表示、離したら発動（指をボタンの外へ滑らせると中断）
-        this.createSkillButton(-230, -100, '1', 0);
-        this.createSkillButton(-170, -60, '2', 1);
-        this.createSkillButton(-110, 0, '3', 2);
+        // Four skill shortcuts per page. Page controls expose all eight saved slots.
+        this.createSkillButton(-140, -110, '1', 0);
+        this.createSkillButton(-80, -145, '2', 1);
+        this.createSkillButton(-80, -70, '3', 2);
+        this.createSkillButton(-140, -30, '4', 3);
+        this.createActionButton(-225, -198, '◀', '#9fcfff', () => this.changeSkillPage(-1), 'Previous skills', {}, this.container, 22);
+        this.skillPageText = this.scene.add.text(-170, -198, '1/2', {
+            fontSize: '13px', color: '#ffffff', fontFamily: UI_FONT, stroke: '#000000', strokeThickness: 3
+        }).setOrigin(0.5).setScrollFactor(0).setDepth(150001);
+        this.container.add(this.skillPageText);
+        this.createActionButton(-115, -198, '▶', '#9fcfff', () => this.changeSkillPage(1), 'Next skills', {}, this.container, 22);
 
         this.fitControlsToWidth();
         this.scene.scale.on('resize', this.fitControlsToWidth, this);
         this.scene.events.once('shutdown', () => this.scene.scale.off('resize', this.fitControlsToWidth, this));
+        this._lastSkillRefresh = 0;
+        this.scene.events.on('update', this.update, this);
+        this.scene.events.once('shutdown', () => this.scene.events.off('update', this.update, this));
+        this.cancelButtonsOnPointerCancel = event => {
+            this.actionButtons.forEach(({ btn, bg, handlers, tint, idleAlpha }) => {
+                if (!btn._pressed || btn._nativePointerId !== event.pointerId) return;
+                btn._pressed = false;
+                btn._nativePointerId = null;
+                btn.setScale(1);
+                bg.setFillStyle(tint, idleAlpha);
+                handlers.onCancel?.();
+            });
+        };
+        this.scene.game.canvas.addEventListener('pointercancel', this.cancelButtonsOnPointerCancel);
+        this.scene.events.once('shutdown', () => this.scene.game.canvas.removeEventListener('pointercancel', this.cancelButtonsOnPointerCancel));
     }
 
     fitControlsToWidth() {
-        const width = (this.scene.scale.gameSize || this.scene.scale).width;
-        this.movementContainer?.setScale(Math.min(1, Math.max(0.65, (width - 24) / 288)));
-        this.container?.setScale(Math.min(1, Math.max(0.65, (width - 24) / 270)));
+        const { width, height } = this.scene.scale.gameSize || this.scene.scale;
+        const safe = getSafeAreaInsets(this.scene);
+        const usableWidth = width - safe.left - safe.right;
+        const scale = Math.min(1, Math.max(0.72, usableWidth / 400));
+        const stickCenterX = safe.left + Math.min(usableWidth * 0.28, 155 * scale);
+        this.movementContainer?.setScale(scale).setPosition(stickCenterX - 144 * scale, height - 92 - safe.bottom - 85 * scale);
+        this.container?.setScale(scale).setPosition(width - 12 - safe.right, height - 125 - safe.bottom);
     }
 
     createJoystick() {
@@ -55,14 +88,20 @@ export default class VirtualPadUI {
         const cy = 85;
         this.joystickRadius = 56;
         this.joystickPointerId = null;
-        this.joystickBase = this.scene.add.circle(cx, cy, 68, 0x101827, 0.48)
-            .setStrokeStyle(3, 0x8bd3ff, 0.78)
+        this.joystickBase = this.scene.add.circle(cx, cy, 66, 0x236084, 0.18).setStrokeStyle(2, 0xc2ecff, 0.55);
+        this.joystickInner = this.scene.add.circle(cx, cy, 45, 0x65b9df, 0.08).setStrokeStyle(1, 0xa9e5ff, 0.28);
+        this.joystickHitTarget = this.scene.add.circle(cx, cy, 68, 0xffffff, 0)
             .setInteractive(new Phaser.Geom.Circle(0, 0, 68), Phaser.Geom.Circle.Contains);
-        this.joystickThumb = this.scene.add.circle(cx, cy, 30, 0x8bd3ff, 0.68).setStrokeStyle(2, 0xffffff, 0.9);
-        this.movementContainer.add([this.joystickBase, this.joystickThumb]);
-        this.joystickBase.on('pointerdown', (pointer, localX, localY, event) => {
+        this.joystickThumbGlow = this.scene.add.circle(cx, cy, 34, 0x5deaff, 0.2);
+        this.joystickThumb = this.scene.add.circle(cx, cy, 25, 0x80eaff, 0.72).setStrokeStyle(2, 0xe8fbff, 0.92);
+        this.joystickThumbHighlight = this.scene.add.circle(cx - 7, cy - 8, 7, 0xffffff, 0.48);
+        this.movementContainer.add([this.joystickBase, this.joystickInner, this.joystickHitTarget,
+            this.joystickThumbGlow, this.joystickThumb, this.joystickThumbHighlight]);
+        this.joystickHitTarget.on('pointerdown', (pointer, localX, localY, event) => {
             event?.stopPropagation();
             this.joystickPointerId = pointer.id;
+            this.joystickNativePointerId = pointer.event?.pointerId;
+            try { pointer.event?.target?.setPointerCapture?.(this.joystickNativePointerId); } catch { /* capture is optional */ }
             this.updateJoystick(pointer);
         });
         this.joystickMoveHandler = pointer => {
@@ -71,9 +110,22 @@ export default class VirtualPadUI {
         this.joystickUpHandler = pointer => {
             if (this.joystickPointerId !== pointer.id) return;
             this.joystickPointerId = null;
+            this.joystickNativePointerId = null;
             this.joystickThumb.setPosition(cx, cy);
-            this.scene.touchMovement = { left: false, right: false, up: false, down: false };
+            this.joystickThumbGlow.setPosition(cx, cy);
+            this.joystickThumbHighlight.setPosition(cx - 7, cy - 8);
+            this.scene.touchMovement = { x: 0, y: 0 };
         };
+        this.joystickCancelHandler = event => {
+            if (this.joystickNativePointerId !== event.pointerId) return;
+            this.joystickPointerId = null;
+            this.joystickNativePointerId = null;
+            this.joystickThumb.setPosition(cx, cy);
+            this.joystickThumbGlow.setPosition(cx, cy);
+            this.joystickThumbHighlight.setPosition(cx - 7, cy - 8);
+            this.scene.touchMovement = { x: 0, y: 0 };
+        };
+        this.scene.game.canvas.addEventListener('pointercancel', this.joystickCancelHandler);
         this.scene.input.on('pointermove', this.joystickMoveHandler);
         this.scene.input.on('pointerup', this.joystickUpHandler);
         this.scene.input.on('pointerupoutside', this.joystickUpHandler);
@@ -81,6 +133,7 @@ export default class VirtualPadUI {
             this.scene.input.off('pointermove', this.joystickMoveHandler);
             this.scene.input.off('pointerup', this.joystickUpHandler);
             this.scene.input.off('pointerupoutside', this.joystickUpHandler);
+            this.scene.game.canvas.removeEventListener('pointercancel', this.joystickCancelHandler);
         });
     }
 
@@ -96,12 +149,13 @@ export default class VirtualPadUI {
             dy *= this.joystickRadius / length;
         }
         this.joystickThumb.setPosition(cx + dx, cy + dy);
-        const active = length > 10;
+        this.joystickThumbGlow.setPosition(cx + dx, cy + dy);
+        this.joystickThumbHighlight.setPosition(cx + dx - 7, cy + dy - 8);
+        const magnitude = Phaser.Math.Clamp(length / this.joystickRadius, 0, 1);
+        const normalized = length > 0 ? { x: dx / length, y: dy / length } : { x: 0, y: 0 };
         this.scene.touchMovement = {
-            left: active && dx < -12,
-            right: active && dx > 12,
-            up: active && dy < -12,
-            down: active && dy > 12
+            x: length > 10 ? normalized.x * magnitude : 0,
+            y: length > 10 ? normalized.y * magnitude : 0
         };
     }
 
@@ -109,46 +163,138 @@ export default class VirtualPadUI {
         if (this.scene.touchMovement) this.scene.touchMovement[direction] = pressed;
     }
 
-    createSkillButton(x, y, label, slotIndex) {
-        const owner = `pad-skill-${slotIndex}`;
-        this.createActionButton(x, y, label, '#5eff5e', () => this.scene.beginSkillAim(slotIndex, owner), `Skill ${slotIndex + 1}`, {
-            onRelease: () => this.scene.releaseAim(owner),
-            onCancel: () => this.scene.cancelAim(owner)
+    changeSkillPage(direction) {
+        const pageCount = Math.ceil(TOTAL_SKILL_SLOTS / 4);
+        this.skillPage = (this.skillPage + direction + pageCount) % pageCount;
+        this.skillPageText?.setText(`${this.skillPage + 1}/${pageCount}`);
+        this.refreshSkillButtons();
+    }
+
+    update(time) {
+        if (time - this._lastSkillRefresh < 120) return;
+        this._lastSkillRefresh = time;
+        this.refreshSkillButtons();
+    }
+
+    refreshSkillButtons() {
+        const player = this.scene.player;
+        if (!player?.stats || !this.skillButtons) return;
+        const now = Date.now();
+        this.skillButtons.forEach(({ btn, slotIndex }) => {
+            const skillId = player.stats.activeSkills?.[this.skillPage * 4 + slotIndex];
+            const itemId = typeof skillId === 'string' && skillId.startsWith('item:') ? skillId.slice(5) : null;
+            const skill = skillId && !itemId ? SKILLS[skillId] : null;
+            const item = itemId ? ITEMS[itemId] : null;
+            const itemCount = itemId ? (player.stats.inventory || []).reduce((sum, entry) =>
+                sum + ((typeof entry === 'string' ? entry : entry.id) === itemId
+                    ? (typeof entry === 'string' ? 1 : entry.count || 1) : 0), 0) : 0;
+            const icon = skill?.icon || (item ? (item.stats?.healMp ? '🔷' : '🧪') : '＋');
+            btn._skillIcon.setText(icon);
+            const mpCost = skill ? getSkillMpCost(player, skill) : 0;
+            const readyMp = !mpCost || player.stats.mp >= mpCost;
+            const lastUse = skillId ? (player.skillCooldowns[skillId] || 0) : 0;
+            const cd = skill ? getSkillCooldownMs(player, skill) : 700;
+            const remaining = skillId ? Math.max(0, cd - (now - lastUse)) : 0;
+            const ready = !!skillId && readyMp && remaining <= 0 && (!itemId || itemCount > 0);
+            btn._skillIcon.setAlpha(ready ? 1 : 0.48);
+            btn._skillBg.setStrokeStyle(2, !readyMp ? 0x8d9aff : (ready ? 0x8df5c2 : 0x8b9bb5), 0.9);
+            btn._skillCost.setText(skill ? `MP${mpCost}` : (item ? `×${itemCount}` : ''));
+            btn._cooldownText.setText(remaining > 0 ? `${(remaining / 1000).toFixed(1)}` : '');
+            btn._cooldownText.setVisible(remaining > 0);
+            btn._skillBg.setFillStyle(skill ? 0x173847 : (item ? 0x344052 : 0x263447), ready ? 0.58 : 0.75);
+            btn._cooldownRing.clear();
+            if (remaining > 0 && cd > 0) {
+                const progress = remaining / cd;
+                btn._cooldownRing.lineStyle(4, 0x07111b, 0.76);
+                btn._cooldownRing.beginPath();
+                btn._cooldownRing.arc(0, 0, 29, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * progress, false);
+                btn._cooldownRing.strokePath();
+            }
         });
     }
 
-    // handlers.onRelease: ボタン上で指/マウスを離した時。handlers.onCancel: ボタンの外に出た時
-    createActionButton(x, y, label, color, action, name, handlers = {}, target = this.container) {
-        const btn = this.scene.add.container(x, y);
-        const bg = this.scene.add.circle(0, 0, 35, 0x1a1a2e, 0.6).setStrokeStyle(3, color);
-        const txt = this.scene.add.text(0, 0, label, {
-            fontSize: '24px', color: '#ffffff', fontFamily: UI_FONT
+    createSkillButton(x, y, label, slotIndex) {
+        const owner = `pad-skill-${slotIndex}`;
+        const btn = this.createActionButton(x, y, label, '#5eff5e', () => this.scene.beginSkillAim(this.skillPage * 4 + slotIndex, owner), `Skill ${slotIndex + 1}`, {
+            onRelease: () => this.scene.releaseAim(owner),
+            onCancel: () => this.scene.cancelAim(owner)
+        });
+        btn._skillBg = btn._buttonBg;
+        btn._skillIcon = btn._labelText;
+        btn._cooldownRing = this.scene.add.graphics();
+        btn._cooldownText = this.scene.add.text(0, -4, '', {
+            fontSize: '13px', color: '#ffffff', fontFamily: UI_FONT, stroke: '#000000', strokeThickness: 3
         }).setOrigin(0.5);
+        btn._skillCost = this.scene.add.text(0, 24, '', {
+            fontSize: '9px', color: '#a9d7ff', fontFamily: UI_FONT, stroke: '#000000', strokeThickness: 2
+        }).setOrigin(0.5);
+        btn.add([btn._cooldownRing, btn._cooldownText, btn._skillCost]);
+        btn.moveTo(btn._cooldownRing, 3);
+        this.skillButtons ||= [];
+        this.skillButtons.push({ btn, slotIndex });
+        return btn;
+    }
 
-        btn.add([bg, txt]);
+    // handlers.onRelease: ボタン上で指/マウスを離した時。handlers.onCancel: ボタンの外に出た時
+    createActionButton(x, y, label, color, action, name, handlers = {}, target = this.container, radius = 35) {
+        const btn = this.scene.add.container(x, y);
+        const tint = Phaser.Display.Color.HexStringToColor(color).color;
+        const outerGlow = this.scene.add.circle(0, 0, radius + 6, tint, 0.13);
+        const bg = this.scene.add.circle(0, 0, radius, tint, name === 'Basic attack' ? 0.78 : 0.3)
+            .setStrokeStyle(2, 0xe7f6ff, name === 'Basic attack' ? 0.78 : 0.48);
+        const inner = this.scene.add.circle(0, 0, radius - 6, name === 'Basic attack' ? 0xe87424 : tint,
+            name === 'Basic attack' ? 0.82 : 0.22).setStrokeStyle(1, tint, 0.92);
+        const iconLabel = name === 'Basic attack' ? '⚔' : label;
+        const txt = this.scene.add.text(0, name === 'Basic attack' ? -5 : 0, iconLabel, {
+            fontSize: name === 'Basic attack' ? '30px' : (radius <= 23 ? '20px' : '24px'),
+            color: '#ffffff', fontFamily: UI_FONT, stroke: '#10202d', strokeThickness: 2
+        }).setOrigin(0.5);
+        btn.add([outerGlow, bg, inner, txt]);
+        if (name === 'Basic attack') {
+            const hint = this.scene.add.text(0, 25, 'ATTACK', {
+                fontSize: '8px', color: '#fff4e8', fontFamily: UI_FONT, stroke: '#59250c', strokeThickness: 2
+            }).setOrigin(0.5);
+            btn.add(hint);
+        }
         btn.setName(name);
-        btn.setSize(70, 70);
-        btn.setInteractive({ useHandCursor: true });
+        btn.setSize(radius * 2, radius * 2);
+        btn.setInteractive(new Phaser.Geom.Circle(0, 0, radius + 5), Phaser.Geom.Circle.Contains);
+        const idleAlpha = name === 'Basic attack' ? 0.78 : 0.3;
+        this.actionButtons.push({ btn, bg, handlers, tint, idleAlpha });
+        btn._buttonBg = bg;
+        btn._labelText = txt;
+        btn._outerGlow = outerGlow;
 
-        btn.on('pointerdown', () => {
+        btn.on('pointerdown', pointer => {
             btn._pressed = true;
-            bg.setFillStyle(color, 0.4);
+            btn._nativePointerId = pointer.event?.pointerId;
+            try { pointer.event?.target?.setPointerCapture?.(btn._nativePointerId); } catch { /* optional */ }
+            bg.setFillStyle(tint, 0.86);
+            this.scene.tweens.killTweensOf(btn);
+            this.scene.tweens.add({ targets: btn, scale: 0.92, duration: 65, ease: 'Sine.easeOut' });
             action();
         });
         btn.on('pointerup', () => {
             btn._pressed = false;
-            bg.setFillStyle(0x1a1a2e, 0.6);
+            btn._nativePointerId = null;
+            bg.setFillStyle(tint, idleAlpha);
+            this.scene.tweens.killTweensOf(btn);
+            this.scene.tweens.add({ targets: btn, scale: 1, duration: 100, ease: 'Back.easeOut' });
             if (handlers.onRelease) handlers.onRelease();
         });
         btn.on('pointerout', (pointer) => {
-            bg.setFillStyle(0x1a1a2e, 0.6);
+            bg.setFillStyle(tint, idleAlpha);
+            this.scene.tweens.killTweensOf(btn);
+            this.scene.tweens.add({ targets: btn, scale: 1, duration: 100, ease: 'Sine.easeOut' });
             // 指を離した時にも pointerout が来るので、まだ押したまま外へ出た時だけ中断扱いにする
             if (handlers.onCancel && btn._pressed) {
                 btn._pressed = false;
+                btn._nativePointerId = null;
                 handlers.onCancel();
             }
         });
 
         target.add(btn);
+        return btn;
     }
 }

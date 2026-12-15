@@ -72,6 +72,8 @@ export default class BaseGameScene extends Phaser.Scene {
     }
 
     create(data) {
+        this.isMobile = !this.sys.game.device.os.desktop ||
+            (navigator.maxTouchPoints || 0) > 0 || window.innerWidth <= 768;
         // サイドパネルを出すと表示領域の幅が変わる。UI（ウィンドウの中央位置やオーバーレイ）は
         // 作成時のゲームサイズで作られるため、UIを作る前に同期的に解像度を合わせておく。
         document.getElementById('game-sidebar')?.classList.add('is-active');
@@ -240,12 +242,12 @@ export default class BaseGameScene extends Phaser.Scene {
         // cursorsそのものを渡さないのではなく「どのキーも押されていない」状態を渡す）。
         const windowOpen = isAnyWindowOpen(this);
         const input = windowOpen ? NEUTRAL_CURSORS : this.cursors;
-        const touch = windowOpen ? null : this.touchMovement;
+        const touch = windowOpen || !this.isMobile ? null : this.touchMovement;
         this.player.update(touch ? {
-            left: { isDown: input.left.isDown || touch.left },
-            right: { isDown: input.right.isDown || touch.right },
-            up: { isDown: input.up.isDown || touch.up },
-            down: { isDown: input.down.isDown || touch.down }
+            left: { isDown: input.left.isDown || touch.x < -0.08, value: Math.max(input.left.isDown ? 1 : 0, -touch.x) },
+            right: { isDown: input.right.isDown || touch.x > 0.08, value: Math.max(input.right.isDown ? 1 : 0, touch.x) },
+            up: { isDown: input.up.isDown || touch.y < -0.08, value: Math.max(input.up.isDown ? 1 : 0, -touch.y) },
+            down: { isDown: input.down.isDown || touch.y > 0.08, value: Math.max(input.down.isDown ? 1 : 0, touch.y) }
         } : input);
         if (windowOpen && this.player.body) this.player.setVelocity(0, 0); // ショップ等を開いている間は立ち止まる
         // 攻撃・スキルの入力は systems/aim.js（押している間は範囲表示、離したら発動）。

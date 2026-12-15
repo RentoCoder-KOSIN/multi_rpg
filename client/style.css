@@ -59,6 +59,7 @@ button { -webkit-tap-highlight-color: transparent; }
 }
 
 #game-sidebar.is-active { display: flex; }
+#game-sidebar.is-mobile-layout { display: none; }
 
 .game-side-panel {
     box-sizing: border-box;
@@ -120,6 +121,79 @@ button { -webkit-tap-highlight-color: transparent; }
 .log-actions button:hover { background: rgba(74, 144, 226, .65); }
 .log-resolved { opacity: .65; }
 .log-note { color: #9fb4d6; }
+.mobile-notifications { display: none; }
+.is-mobile-layout ~ .mobile-notifications { display: flex; }
+.mobile-notifications {
+    position: fixed;
+    z-index: 1000001;
+    top: max(10px, calc(env(safe-area-inset-top) + 8px));
+    left: 50%;
+    width: min(360px, calc(100vw - 32px));
+    max-height: 28dvh;
+    overflow: hidden;
+    transform: translateX(-50%);
+    flex-direction: column;
+    gap: 6px;
+    pointer-events: none;
+}
+.mobile-notification {
+    padding: 9px 12px;
+    color: #eaf2ff;
+    background: rgba(7, 13, 27, .94);
+    border: 1px solid rgba(126, 174, 238, .8);
+    border-left: 4px solid #9ec5ff;
+    border-radius: 10px;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, .45);
+    font: 13px/1.4 "Meiryo UI", "Yu Gothic UI", "Noto Sans JP", sans-serif;
+}
+.mobile-notification[data-type="success"] { border-left-color: #73e68c; }
+.mobile-notification[data-type="error"] { border-left-color: #ff8275; }
+.mobile-notification[data-type="warning"] { border-left-color: #ffe07a; }
+.mobile-notification:not(.has-actions) { pointer-events: none; }
+.mobile-notification p { margin: 0; overflow-wrap: anywhere; }
+.mobile-notification-actions { display: flex; gap: 8px; margin-top: 8px; pointer-events: auto; }
+.mobile-notification-actions button {
+    min-height: 38px;
+    flex: 1 1 0;
+    color: #fff;
+    background: rgba(74, 144, 226, .4);
+    border: 1px solid rgba(126, 174, 238, .9);
+    border-radius: 7px;
+}
+#game-sidebar.mobile-stats-open {
+    display: flex !important;
+    position: fixed;
+    z-index: 1000000;
+    inset: max(8px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right))
+        max(8px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));
+    width: auto;
+    height: auto;
+    margin: 0;
+    padding: 0;
+    gap: 0;
+    pointer-events: auto;
+    background: rgba(2, 6, 18, .88);
+    border-radius: 12px;
+}
+#game-sidebar.mobile-stats-open > #player-status-panel {
+    flex: 1 1 auto;
+    overflow-y: auto;
+    padding: 52px 16px 16px;
+    pointer-events: auto;
+}
+#game-sidebar.mobile-stats-open > .activity-panel { display: none; }
+.mobile-stats-close {
+    position: fixed;
+    top: max(16px, calc(env(safe-area-inset-top) + 8px));
+    right: max(16px, calc(env(safe-area-inset-right) + 8px));
+    z-index: 2;
+    min-height: 38px;
+    padding: 6px 12px;
+    color: #fff;
+    background: #243c5c;
+    border: 1px solid #80baff;
+    border-radius: 8px;
+}
 #activity-log::-webkit-scrollbar { width: 6px; }
 #activity-log::-webkit-scrollbar-thumb { background: rgba(74, 144, 226, .6); border-radius: 3px; }
 
@@ -155,6 +229,7 @@ canvas {
     #game-sidebar.is-active {
         display: none;
     }
+
 }
 
 @media (max-height: 520px) {
@@ -168,6 +243,5 @@ canvas {
 }
 
 @media (pointer: coarse) {
-    html, body { touch-action: none; overscroll-behavior: none; }
-    #game-root, canvas { touch-action: none; }
+    #game-root, canvas { touch-action: none; overscroll-behavior: contain; }
 }

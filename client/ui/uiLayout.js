@@ -101,7 +101,7 @@ export const UI_LAYOUT = {
         anchor: 'bottom-left',
         margin: { x: 12, y: 0 },
         size: { w: 288, h: 170 },
-        origin: { x: 0, y: 0.5 }
+        origin: { x: 0, y: 0 }
     },
 
     // Enemy AI debug panel (hidden by default): bottom-left, to the right of the minimap

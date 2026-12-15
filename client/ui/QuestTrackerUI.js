@@ -4,6 +4,7 @@ import { QUEST_UI_CONFIG } from '../gameConstants.js';
 import { UI_LAYOUT } from './uiLayout.js';
 import { getUILayout } from './UILayoutManager.js';
 import { QUESTS, QUEST_CATEGORIES } from '../data/quests.js';
+import { getSafeAreaInsets } from '../utils/safeArea.js';
 
 const MAX_VISIBLE = QUEST_UI_CONFIG.TRACKER_MAX_VISIBLE; // 残りは「他N件」、詳細はクエストウィンドウで
 
@@ -16,7 +17,12 @@ export default class QuestTrackerUI {
         this.scene = scene;
         this.questManager = questManager;
         this.questItems = [];
-        this.collapsed = false; // ヘッダーをクリックで折りたたみ/展開
+        this.collapsed = !!scene.isMobile; // On mobile, keep the tracker as a compact tappable tab.
+        this.mobile = !!scene.isMobile;
+        const safe = getSafeAreaInsets(scene);
+        this.panelWidth = this.mobile
+            ? Math.min(260, Math.max(160, (scene.scale.gameSize || scene.scale).width - 20))
+            : PANEL_WIDTH;
         this.lastQuests = [];
 
         // Position is managed by UILayoutManager (left edge, vertically centered).
@@ -24,7 +30,22 @@ export default class QuestTrackerUI {
         this.layoutMgr = getUILayout(scene);
         this.container = scene.add.container(0, 0).setScrollFactor(0).setDepth(1000);
         pinToScreen(this.container);
+        if (this.mobile) this.layoutMgr.define('quest', {
+            anchor: 'top-left', margin: { x: 12 + safe.left, y: 104 + safe.top },
+            size: { w: this.panelWidth, h: HEADER_HEIGHT }
+        });
         this.layoutMgr.register('quest', this.container);
+        if (this.mobile) {
+            this.onMobileResize = () => {
+                const safeInsets = getSafeAreaInsets(this.scene);
+                this.layoutMgr.define('quest', {
+                    anchor: 'top-left', margin: { x: 12 + safeInsets.left, y: 104 + safeInsets.top },
+                    size: { w: this.panelWidth, h: HEADER_HEIGHT }
+                });
+            };
+            scene.scale.on('resize', this.onMobileResize);
+            scene.events.once('shutdown', () => scene.scale.off('resize', this.onMobileResize));
+        }
 
         // 背景パネル (ガラス効果)
         this.bgGfx = scene.add.graphics();
@@ -41,11 +62,11 @@ export default class QuestTrackerUI {
         this.container.add(this.title);
 
         // ヘッダー全体をクリックすると折りたたみ/展開
-        this.toggleIcon = scene.add.text(PANEL_WIDTH - 20, 12, '◀', {
+        this.toggleIcon = scene.add.text(this.panelWidth - 20, 12, '◀', {
             fontSize: '12px', color: '#ffffff', fontFamily: 'Arial'
         }).setOrigin(1, 0);
         this.container.add(this.toggleIcon);
-        const headerHit = scene.add.rectangle(0, 0, PANEL_WIDTH, 35, 0x000000, 0)
+        const headerHit = scene.add.rectangle(0, 0, this.panelWidth, 35, 0x000000, 0)
             .setOrigin(0).setInteractive({ useHandCursor: true });
         this.headerHit = headerHit;
         headerHit.on('pointerdown', (pointer, x, y, event) => {
@@ -122,7 +143,7 @@ export default class QuestTrackerUI {
         }
 
         this.title.setText(`📜 QUESTS (${total})`);
-        this.applyWidth(PANEL_WIDTH);
+        this.applyWidth(this.panelWidth);
 
         // 達成済み(報告待ち)を先頭に、最大MAX_VISIBLE件だけ表示
         const sorted = [...this.lastQuests].sort(
@@ -146,12 +167,12 @@ export default class QuestTrackerUI {
             yOffset += 20;
         }
 
-        this.drawBackground(PANEL_WIDTH, Math.max(HEADER_HEIGHT, yOffset + 50));
+        this.drawBackground(this.panelWidth, Math.max(HEADER_HEIGHT, yOffset + 50));
     }
 
     createQuestItem(quest, yOffset) {
         const container = this.scene.add.container(10, yOffset);
-        const width = 260;
+        const width = this.panelWidth - 20;
         const height = 55;
 
         const isCompleted = quest.status === 'completed';

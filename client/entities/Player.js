@@ -2390,23 +2390,38 @@ export default class Player extends Phaser.Physics.Arcade.Sprite {
                 return;
             }
 
-            // キー入力を優先
-            let isMovingByKey = cursors.left.isDown || cursors.right.isDown || cursors.up.isDown || cursors.down.isDown;
+            const hasAnalogInput = ['left', 'right', 'up', 'down'].some(key => Number.isFinite(cursors[key].value));
+            const strength = direction => Number.isFinite(direction.value)
+                ? Phaser.Math.Clamp(direction.value, 0, 1)
+                : (direction.isDown ? 1 : 0);
+            const ix = hasAnalogInput
+                ? strength(cursors.right) - strength(cursors.left)
+                : (cursors.left.isDown ? -1 : (cursors.right.isDown ? 1 : 0));
+            const iy = hasAnalogInput
+                ? strength(cursors.down) - strength(cursors.up)
+                : (cursors.up.isDown ? -1 : (cursors.down.isDown ? 1 : 0));
+            const inputLength = Math.hypot(ix, iy);
 
-            if (isMovingByKey) {
+            if (inputLength > 0.01) {
                 this.moveTarget = null; // キー入力があったら自動移動解除
-                body.setVelocity(0, 0);
-                if (cursors.left.isDown) { body.setVelocityX(-this.speed); this.flipX = false; this.facingDirection = -1; this.anims.play('walk-left', true); }
-                else if (cursors.right.isDown) { body.setVelocityX(this.speed); this.flipX = false; this.facingDirection = 1; this.anims.play('walk-right', true); }
-
-                if (cursors.up.isDown) body.setVelocityY(-this.speed);
-                else if (cursors.down.isDown) body.setVelocityY(this.speed);
-
-                // 押しているキーの合成方向を向きベクトルにする（縦だけ・斜めも含む）
-                const ix = cursors.left.isDown ? -1 : (cursors.right.isDown ? 1 : 0);
-                const iy = cursors.up.isDown ? -1 : (cursors.down.isDown ? 1 : 0);
-                const il = Math.hypot(ix, iy);
-                if (il > 0) this.facingVec = { x: ix / il, y: iy / il };
+                const scale = hasAnalogInput ? Math.min(1, inputLength) : 1;
+                const vx = hasAnalogInput ? (ix / inputLength) * this.speed * scale : ix * this.speed;
+                const vy = hasAnalogInput ? (iy / inputLength) * this.speed * scale : iy * this.speed;
+                body.setVelocity(vx, vy);
+                this.facingVec = { x: ix / inputLength, y: iy / inputLength };
+                if (Math.abs(vx) > Math.abs(vy)) {
+                    this.flipX = false;
+                    this.facingDirection = vx > 0 ? 1 : -1;
+                    this.anims.play(vx > 0 ? 'walk-right' : 'walk-left', true);
+                } else if (vy < 0 && this.anims.exists('walk-up')) {
+                    this.anims.play('walk-up', true);
+                } else if (vy > 0 && this.anims.exists('walk-down')) {
+                    this.anims.play('walk-down', true);
+                } else {
+                    this.flipX = false;
+                    if (Math.abs(vx) > 0.01) this.facingDirection = vx > 0 ? 1 : -1;
+                    this.anims.play(vx < 0 ? 'walk-left' : 'walk-right', true);
+                }
             } else if (this.moveTarget) {
                 // 自動移動 (moveTo)
                 const distance = Phaser.Math.Distance.Between(this.x, this.y, this.moveTarget.x, this.moveTarget.y);
