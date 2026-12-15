@@ -5,6 +5,7 @@ import { UI_FONT } from '../fontConfig.js';
 import NotificationUI from '../ui/NotificationUI.js';
 import { getJobLabel } from '../utils/jobLabel.js';
 import { ABYSS_LOBBY_SCENE_KEY, goToAbyssDungeon, leaveAbyss } from '../systems/abyssEntry.js';
+import { setupInputHitAreaDebug } from '../ui/InputHitAreaDebug.js';
 
 const PANEL_COLOR = 0x12102a;
 const ACCENT = 0xa855f7;
@@ -42,6 +43,7 @@ export default class AbyssLobbyScene extends Phaser.Scene {
         this.buildLayout();
         this.registerCallbacks();
         this.registerKeys();
+        setupInputHitAreaDebug(this);
 
         this.cameras.main.fadeIn(300, 0, 0, 0);
 

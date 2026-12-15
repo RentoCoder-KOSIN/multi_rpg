@@ -124,7 +124,8 @@ export default class SkillManagerUI extends BaseWindowUI {
             if (!drag.moved) return;
             const scale = this.listContainer.scaleY || 1;
             const minY = -Math.max(0, this.listItems.length * 70 * scale - (this.scene.scale.height / 2 - 145));
-            this.listContainer.y = Phaser.Math.Clamp(drag.startListY + delta, minY, 0);
+            const fixedStep = 70 * scale;
+            this.listContainer.y = Phaser.Math.Clamp(drag.startListY + (delta < 0 ? -fixedStep : fixedStep), minY, 0);
         };
         this._skillTouchUp = pointer => {
             const drag = this._skillTouchDrag;
@@ -214,8 +215,13 @@ export default class SkillManagerUI extends BaseWindowUI {
             this.activeSkillsContainer.add([bg, label]);
 
             if (this.scene.isMobile) {
-                const slotHit = this.scene.add.rectangle(x, y, 68, 68, 0xffffff, 0)
-                    .setInteractive({ useHandCursor: true });
+                const slotHitSize = 68;
+                const slotHit = this.scene.add.rectangle(x, y, slotHitSize, slotHitSize, 0xffffff, 0)
+                    .setInteractive(
+                        new Phaser.Geom.Rectangle(-slotHitSize / 2, -slotHitSize / 2, slotHitSize, slotHitSize),
+                        Phaser.Geom.Rectangle.Contains
+                    );
+                slotHit.input.cursor = 'pointer';
                 slotHit.on('pointerdown', (pointer, lx, ly, event) => {
                     event?.stopPropagation();
                     const item = this.listItems[this.selectedIndex];
@@ -251,7 +257,10 @@ export default class SkillManagerUI extends BaseWindowUI {
     createSkillDetailModal() {
         this.skillDetailModal = this.scene.add.container(0, 0).setVisible(false);
         const overlay = this.scene.add.rectangle(0, 0, this.config.width, this.config.height, 0x050812, 0.82)
-            .setInteractive();
+            .setInteractive(
+                new Phaser.Geom.Rectangle(-this.config.width / 2, -this.config.height / 2, this.config.width, this.config.height),
+                Phaser.Geom.Rectangle.Contains
+            );
         overlay.on('pointerdown', (pointer, x, y, event) => event?.stopPropagation());
 
         const panel = this.scene.add.graphics();
@@ -273,7 +282,9 @@ export default class SkillManagerUI extends BaseWindowUI {
             wordWrap: { width: 470, useAdvancedWrap: true }, lineSpacing: 5, maxLines: 5
         });
         const closeBg = this.scene.add.rectangle(0, 112, 130, 34, 0x285b91, 1)
-            .setStrokeStyle(1, 0xa9d4ff, 1).setInteractive({ useHandCursor: true });
+            .setStrokeStyle(1, 0xa9d4ff, 1)
+            .setInteractive(new Phaser.Geom.Rectangle(-65, -17, 130, 34), Phaser.Geom.Rectangle.Contains);
+        closeBg.input.cursor = 'pointer';
         const closeText = this.scene.add.text(0, 112, '閉じる', {
             fontSize: '13px', fontFamily: UI_FONT, color: '#ffffff'
         }).setOrigin(0.5);
@@ -449,7 +460,8 @@ export default class SkillManagerUI extends BaseWindowUI {
                 }).setOrigin(0.5);
 
                 const detailHit = this.scene.add.rectangle(165, 0, 90, 28, 0x000000, 0)
-                    .setInteractive({ useHandCursor: true });
+                    .setInteractive(new Phaser.Geom.Rectangle(-45, -14, 90, 28), Phaser.Geom.Rectangle.Contains);
+                detailHit.input.cursor = 'pointer';
                 detailHit.on('pointerover', () => {
                     detailBtn.clear();
                     detailBtn.fillStyle(0x2a5a90, 1);
@@ -528,7 +540,9 @@ export default class SkillManagerUI extends BaseWindowUI {
                     fontSize: '9px', color: '#aaaaaa', wordWrap: { width: 255 }, maxLines: 1
                 });
                 const detailBg = this.scene.add.rectangle(210, 22, 64, 22, 0x244b72, 1)
-                    .setStrokeStyle(1, 0x78baff, 1).setInteractive({ useHandCursor: true });
+                    .setStrokeStyle(1, 0x78baff, 1)
+                    .setInteractive(new Phaser.Geom.Rectangle(-32, -11, 64, 22), Phaser.Geom.Rectangle.Contains);
+                detailBg.input.cursor = 'pointer';
                 const detailText = this.scene.add.text(210, 22, '詳細', {
                     fontSize: '10px', fontFamily: UI_FONT, color: '#ffffff'
                 }).setOrigin(0.5);
@@ -585,7 +599,9 @@ export default class SkillManagerUI extends BaseWindowUI {
                     const nextLv = skillLevel + 1;
                     const upCost = baseCostVal * nextLv * nextLv;
                     // 次回コストをボタン内に表示し、右側のセット案内とは別領域に置く。
-                    const lvUpBtn = this.scene.add.rectangle(110, 0, 130, 30, 0x00aa00).setInteractive({ useHandCursor: true });
+                    const lvUpBtn = this.scene.add.rectangle(110, 0, 130, 30, 0x00aa00)
+                        .setInteractive(new Phaser.Geom.Rectangle(-65, -15, 130, 30), Phaser.Geom.Rectangle.Contains);
+                    lvUpBtn.input.cursor = 'pointer';
                     const lvUpTxt = this.scene.add.text(110, 0, `Lv.UP: ${upCost} EXP`, { fontSize: '11px', color: '#ffffff', fontFamily: UI_FONT }).setOrigin(0.5);
                     lvUpBtn.on('pointerover', () => lvUpBtn.setFillStyle(0x00ff00));
                     lvUpBtn.on('pointerout', () => lvUpBtn.setFillStyle(0x00aa00));
@@ -612,7 +628,8 @@ export default class SkillManagerUI extends BaseWindowUI {
 
             // インタラクティブ化 (全アイテム共通)
             const itemHitArea = this.scene.add.rectangle(0, 0, 600, 60, 0x000000, 0)
-                .setInteractive({ useHandCursor: true });
+                .setInteractive(new Phaser.Geom.Rectangle(-300, -30, 600, 60), Phaser.Geom.Rectangle.Contains);
+            itemHitArea.input.cursor = 'pointer';
             container.add(itemHitArea);
             container.sendToBack(itemHitArea);
             container.sendToBack(bg);

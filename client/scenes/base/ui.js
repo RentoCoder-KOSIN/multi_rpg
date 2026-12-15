@@ -36,6 +36,7 @@ import BossHudUI from '../../ui/BossHudUI.js';
 import MonsterCodexUI from '../../ui/MonsterCodexUI.js';
 import EquipmentCodexUI from '../../ui/EquipmentCodexUI.js';
 import BuildPresetUI from '../../ui/BuildPresetUI.js';
+import { setupInputHitAreaDebug } from '../../ui/InputHitAreaDebug.js';
 
 /**
  * Create the HUD and every window except Shop/Inventory/Party (created earlier in create()).
@@ -118,6 +119,8 @@ export function createGameUI(scene, config) {
     scene.objectiveIndicatorUI = new ObjectiveIndicatorUI(scene);
     // 初心者が各キー／画面の役割をその場で確認できるよう、チュートリアル中だけ表示する。
     if (scene.currentMapKey === 'tutorial') scene.tutorialGuideUI = new TutorialGuideUI(scene);
+
+    setupInputHitAreaDebug(scene);
 
     // Use touch capability and viewport width so phones/tablets and narrow browser windows
     // get touch-friendly choices and controls. Recheck on rotation/resizing.

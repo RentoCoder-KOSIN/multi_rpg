@@ -3,6 +3,7 @@ import NetworkManager from '../managers/NetworkManager.js';
 import LobbyUI from '../ui/LobbyUI.js';
 import LoginUI from '../ui/LoginUI.js';
 import { restoreSession } from '../utils/saveStore.js';
+import { setupInputHitAreaDebug } from '../ui/InputHitAreaDebug.js';
 
 export default class TitleScene extends Phaser.Scene {
     constructor() {
@@ -40,6 +41,7 @@ export default class TitleScene extends Phaser.Scene {
                 this.loginUI = new LoginUI({ onSuccess: () => this.startLobby(gameWidth, gameHeight) });
             }
         });
+        setupInputHitAreaDebug(this);
     }
 
     startLobby(gameWidth, gameHeight) {
