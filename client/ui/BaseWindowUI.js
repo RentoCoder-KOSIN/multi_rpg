@@ -49,6 +49,7 @@ export default class BaseWindowUI {
             this.overlay.setSize(gameSize.width, gameSize.height);
             if (this.overlay.input?.hitArea) this.overlay.input.hitArea.setSize(gameSize.width, gameSize.height);
             this.container.setPosition(gameSize.width / 2, gameSize.height / 2);
+            this.fitWindowToScreen(gameSize.width, gameSize.height);
             if (this.fullScreen) {
                 this.config.width = gameSize.width;
                 this.config.height = gameSize.height;
@@ -91,6 +92,7 @@ export default class BaseWindowUI {
         closeBtn.on('pointerover', () => closeBtn.setScale(1.2).setColor('#ff4b2b'));
         closeBtn.on('pointerout', () => closeBtn.setScale(1).setColor('#ffffff'));
         this.container.add(closeBtn);
+        this.fitWindowToScreen(sceneWidth, sceneHeight);
 
         // 6. Common Keyboard Input
         this.scene.input.keyboard.on('keydown', (event) => {
@@ -101,6 +103,12 @@ export default class BaseWindowUI {
                 this.toggle();
             }
         });
+    }
+
+    fitWindowToScreen(screenWidth, screenHeight) {
+        if (!this.container || this.fullScreen) return;
+        const scale = Math.min(1, (screenWidth - 16) / this.config.width, (screenHeight - 16) / this.config.height);
+        this.container.setScale(Math.max(0.35, scale));
     }
 
     drawBackground(width, height) {

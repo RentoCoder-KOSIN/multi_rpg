@@ -239,7 +239,14 @@ export default class BaseGameScene extends Phaser.Scene {
         // 動いてしまわないようにする（HP/MP自然回復や位置同期は止めたくないので、
         // cursorsそのものを渡さないのではなく「どのキーも押されていない」状態を渡す）。
         const windowOpen = isAnyWindowOpen(this);
-        this.player.update(windowOpen ? NEUTRAL_CURSORS : this.cursors);
+        const input = windowOpen ? NEUTRAL_CURSORS : this.cursors;
+        const touch = windowOpen ? null : this.touchMovement;
+        this.player.update(touch ? {
+            left: { isDown: input.left.isDown || touch.left },
+            right: { isDown: input.right.isDown || touch.right },
+            up: { isDown: input.up.isDown || touch.up },
+            down: { isDown: input.down.isDown || touch.down }
+        } : input);
         if (windowOpen && this.player.body) this.player.setVelocity(0, 0); // ショップ等を開いている間は立ち止まる
         // 攻撃・スキルの入力は systems/aim.js（押している間は範囲表示、離したら発動）。
         // ウィンドウが開いている間は入力を受け付けず、表示中の範囲もupdateAim内で消える

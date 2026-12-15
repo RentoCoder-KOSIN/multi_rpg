@@ -16,6 +16,7 @@ body {
     display: block;
     width: 100vw;
     height: 100vh;
+    height: 100dvh;
     background-color: rgb(16, 9, 56);
     overflow: hidden;
 }
@@ -31,6 +32,7 @@ button { -webkit-tap-highlight-color: transparent; }
     gap: 0;
     width: 100vw;
     height: 100vh;
+    height: 100dvh;
     margin: 0;
 }
 
@@ -155,4 +157,9 @@ canvas {
 
 @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; }
+}
+
+@media (pointer: coarse) {
+    html, body { touch-action: none; overscroll-behavior: none; }
+    #game-root, canvas { touch-action: none; }
 }

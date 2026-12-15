@@ -97,6 +97,13 @@ export const UI_LAYOUT = {
         relative: { to: 'skillDial', side: 'above', gap: 10 }
     },
 
+    virtualDpad: {
+        anchor: 'bottom-left',
+        margin: { x: 12, y: 0 },
+        size: { w: 288, h: 170 },
+        origin: { x: 0, y: 0.5 }
+    },
+
     // Enemy AI debug panel (hidden by default): bottom-left, to the right of the minimap
     aiStats: {
         anchor: 'bottom-left',

@@ -91,23 +91,22 @@ export default class KeyGuideWindowUI extends BaseWindowUI {
         items.forEach(item => {
             const rowBg = this.scene.add.graphics();
             rowBg.fillStyle(0x1a263a, 0.5);
-            rowBg.fillRoundedRect(x, rowY, width, 22, 4);
+            const labelTxt = this.scene.add.text(x + 85, rowY + 4, item.label, {
+                fontSize: '10px', fontFamily: UI_FONT, color: '#e0e0e0',
+                wordWrap: { width: Math.max(80, width - 92), useAdvancedWrap: true }, lineSpacing: 1
+            }).setOrigin(0, 0);
+            const rowHeight = Math.max(22, labelTxt.height + 8);
+            rowBg.fillRoundedRect(x, rowY, width, rowHeight, 4);
             this.container.add(rowBg);
 
-            // キーバッジ
-            const badgeBg = this.scene.add.rectangle(x + 40, rowY + 11, 70, 16, 0x2a3e5c)
+            const badgeBg = this.scene.add.rectangle(x + 40, rowY + rowHeight / 2, 70, 16, 0x2a3e5c)
                 .setStrokeStyle(1, 0x6699cc);
-            const badgeTxt = this.scene.add.text(x + 40, rowY + 11, `[${item.key}]`, {
+            const badgeTxt = this.scene.add.text(x + 40, rowY + rowHeight / 2, `[${item.key}]`, {
                 fontSize: '9px', fontFamily: UI_FONT, color: '#ffffff'
             }).setOrigin(0.5);
 
-            // 説明
-            const labelTxt = this.scene.add.text(x + 85, rowY + 11, item.label, {
-                fontSize: '10px', fontFamily: UI_FONT, color: '#e0e0e0'
-            }).setOrigin(0, 0.5);
-
             this.container.add([badgeBg, badgeTxt, labelTxt]);
-            rowY += 25;
+            rowY += rowHeight + 3;
         });
     }
 }

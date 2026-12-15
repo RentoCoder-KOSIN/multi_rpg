@@ -4,7 +4,7 @@
 // 高さを以前の720から640に下げた分、同じウィンドウでは全体が大きく(文字も大きく)表示される。
 // ウィンドウ類の最大の高さは560(鍛冶屋)なので、640に収まる。
 export const GAME_HEIGHT = 640;
-const MIN_WIDTH = 800;
+const MIN_WIDTH = 240;
 const MAX_WIDTH = 1800;
 
 export function computeGameSize(el) {

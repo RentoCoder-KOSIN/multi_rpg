@@ -123,6 +123,7 @@ export function createGameUI(scene, config) {
     scene.isMobile = !scene.sys.game.device.os.desktop;
     if (!scene.isMobile) {
         if (scene.virtualPadUI && scene.virtualPadUI.container) scene.virtualPadUI.container.setVisible(false);
+        if (scene.virtualPadUI && scene.virtualPadUI.movementContainer) scene.virtualPadUI.movementContainer.setVisible(false);
     }
 }
 
