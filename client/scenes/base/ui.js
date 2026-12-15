@@ -119,12 +119,17 @@ export function createGameUI(scene, config) {
     // 初心者が各キー／画面の役割をその場で確認できるよう、チュートリアル中だけ表示する。
     if (scene.currentMapKey === 'tutorial') scene.tutorialGuideUI = new TutorialGuideUI(scene);
 
-    // The virtual pad is only for touch devices
-    scene.isMobile = !scene.sys.game.device.os.desktop;
-    if (!scene.isMobile) {
-        if (scene.virtualPadUI && scene.virtualPadUI.container) scene.virtualPadUI.container.setVisible(false);
-        if (scene.virtualPadUI && scene.virtualPadUI.movementContainer) scene.virtualPadUI.movementContainer.setVisible(false);
-    }
+    // Use touch capability and viewport width so phones/tablets and narrow browser windows
+    // get touch-friendly choices and controls. Recheck on rotation/resizing.
+    const updateMobileMode = () => {
+        const hasTouch = !scene.sys.game.device.os.desktop || (navigator.maxTouchPoints || 0) > 0;
+        scene.isMobile = hasTouch || window.innerWidth <= 768;
+        scene.virtualPadUI?.container?.setVisible(scene.isMobile);
+        scene.virtualPadUI?.movementContainer?.setVisible(scene.isMobile);
+    };
+    updateMobileMode();
+    window.addEventListener('resize', updateMobileMode);
+    scene.events.once('shutdown', () => window.removeEventListener('resize', updateMobileMode));
 }
 
 // The tutorial map starts the job-selection quest automatically

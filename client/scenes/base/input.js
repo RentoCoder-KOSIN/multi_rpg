@@ -136,17 +136,6 @@ export function registerInputHandlers(scene) {
         }
     });
 
-    // Tap / click to move (mobile only)
-    scene.input.on('pointerdown', (pointer, currentlyOver) => {
-        if (currentlyOver && currentlyOver.length > 0) return;          // clicked on UI
-        if (scene.dialogue && scene.dialogue.isTalking) return;         // no moving while talking
-        if (isAnyWindowOpen(scene)) return;                             // no moving while a window is open
-
-        if (scene.isMobile && scene.player && scene.player.active) {
-            const worldPoint = scene.cameras.main.getWorldPoint(pointer.x, pointer.y);
-            scene.player.moveTo(worldPoint.x, worldPoint.y);
-        }
-    });
 }
 
 function closeTopWindow(scene) {
