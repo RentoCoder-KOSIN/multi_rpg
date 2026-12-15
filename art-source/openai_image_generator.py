@@ -23,12 +23,114 @@ ROOT = Path(__file__).resolve().parent
 PROMPTS_DIR = ROOT / "prompts"
 DEFAULT_OUTPUT = ROOT.parent / "client" / "assets" / "generated"
 LOG = logging.getLogger("openai_image_generator")
-KINDS = ("character", "enemy", "equipment", "skill_effect")
+KINDS = ("character", "enemy", "boss", "equipment", "item", "skill_effect")
 EXTENSIONS = {"png": ".png", "webp": ".webp", "jpeg": ".jpg"}
 
 
 class GenerationError(Exception):
     pass
+
+
+HF_SPACE = "black-forest-labs/FLUX.1-schnell"
+
+
+def request_huggingface_image(prompt: str, timeout: int, width: int = 1024,
+                              height: int = 1024, steps: int = 4,
+                              space_id: str = HF_SPACE) -> tuple[bytes, str]:
+    """Call the public Gradio ZeroGPU Space without exposing credentials."""
+    # Read from the environment inherited by this exact process. Never log the
+    # token, its length, a prefix, or any other credential-derived value.
+    token = os.getenv("HF_TOKEN", "").strip()
+    LOG.info(
+        "Hugging Face auth diagnostics: HF_TOKEN_present=%s python=%s pid=%d",
+        bool(token), sys.executable, os.getpid(),
+    )
+    if not token:
+        raise GenerationError(
+            "HF_TOKEN is not present in this process environment. Set it in the same "
+            "PowerShell session that launches this script (or pass that session's "
+            "environment to the child process); the value is never logged."
+        )
+    try:
+        from gradio_client import Client
+    except ImportError as exc:
+        raise GenerationError("Missing dependency gradio_client. Install with: python -m pip install gradio_client") from exc
+    try:
+        # Require a quota check with a safety buffer so a call cannot cross
+        # into paid over-quota credits on accounts that support them.
+        from huggingface_hub import HfApi
+        quota = HfApi(token=token).get_zero_gpu_quota()
+        remaining = float(quota.remaining)
+        if remaining < 60:
+            raise GenerationError(
+                f"ZeroGPU free quota is too low ({remaining:.0f}s remains; require 60s safety buffer). No request sent."
+            )
+    except GenerationError:
+        raise
+    except Exception as exc:
+        detail = str(exc).replace(token, "[redacted]")
+        raise GenerationError(
+            "Could not verify ZeroGPU quota safely; no generation request sent. "
+            "Use an HF_TOKEN with billing usage read permission, or check quota using `hf spaces zero-gpu quota`. "
+            + detail[:500]
+        ) from None
+    try:
+        client = Client(space_id, token=token, verbose=False)
+        job = client.submit(
+            prompt=prompt, seed=0, randomize_seed=True, width=width,
+            height=height, num_inference_steps=steps, api_name="/infer",
+        )
+        result = job.result(timeout=timeout)
+    except Exception as exc:
+        # Scrub token in case a third-party exception includes request headers.
+        detail = str(exc).replace(token, "[redacted]")
+        lowered = detail.lower()
+        if "401" in lowered or "403" in lowered or "unauthorized" in lowered:
+            reason = "Hugging Face authentication/access failed"
+        elif "queue" in lowered or "rank" in lowered or "pending" in lowered or "timeout" in lowered or "timed out" in lowered:
+            reason = "ZeroGPU queue is busy or timed out"
+        elif "sleep" in lowered or "paused" in lowered or "503" in lowered:
+            reason = "Space is stopped, sleeping, or temporarily unavailable"
+        elif "api_name" in lowered or "endpoint" in lowered or "parameter" in lowered:
+            reason = "Gradio API schema changed; inspect the Space Use via API page"
+        elif "quota" in lowered or "gpu" in lowered:
+            reason = "ZeroGPU quota unavailable or exhausted; no paid retry was attempted"
+        else:
+            reason = "Hugging Face image generation failed"
+        raise GenerationError(f"{reason}: {detail[:1000]}") from None
+
+    # Current Space returns (image, seed); Gradio image values may be a filepath
+    # or a dict containing filepath/path. Validate the returned image before save.
+    image_value = result[0] if isinstance(result, (tuple, list)) else result
+    if isinstance(image_value, dict):
+        image_value = image_value.get("path") or image_value.get("filepath")
+    if not isinstance(image_value, (str, os.PathLike)):
+        raise GenerationError("Gradio API schema changed or returned no image file")
+    image_path = Path(image_value)
+    try:
+        raw = image_path.read_bytes()
+    except OSError as exc:
+        raise GenerationError(f"Could not read generated image from Gradio result: {exc}") from exc
+    if not raw:
+        raise GenerationError("Space returned an empty image")
+    return raw, space_id
+
+
+def as_png(data: bytes) -> bytes:
+    """Ensure a Gradio image payload is actually PNG (not just named .png)."""
+    try:
+        from PIL import Image
+        from io import BytesIO
+        source = Image.open(BytesIO(data))
+        output = BytesIO()
+        source.save(output, format="PNG")
+        return output.getvalue()
+    except ImportError as exc:
+        if data.startswith(b"\x89PNG\r\n\x1a\n"):
+            return data
+        raise GenerationError("Pillow is required to convert the returned image to PNG") from exc
+    except Exception as exc:
+        raise GenerationError(f"Generated image could not be decoded/converted to PNG: {exc}") from exc
 
 
 def safe_name(value: str) -> str:
@@ -39,7 +141,8 @@ def safe_name(value: str) -> str:
 
 
 def load_prompt(kind: str, description: str) -> str:
-    template_path = PROMPTS_DIR / f"{kind}.txt"
+    template_kind = "enemy" if kind == "boss" else "equipment" if kind == "item" else kind
+    template_path = PROMPTS_DIR / f"{template_kind}.txt"
     try:
         template = template_path.read_text(encoding="utf-8")
     except OSError as exc:
@@ -110,13 +213,15 @@ def request_image(prompt: str, model: str, size: str, quality: str,
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="OpenAI Images API でゲーム素材を生成します")
+    parser = argparse.ArgumentParser(description="Hugging Face ZeroGPU でゲーム素材を生成します")
     parser.add_argument("kind", choices=KINDS, help="character / enemy / equipment / skill_effect")
     parser.add_argument("name", help="保存名（拡張子なし）")
     parser.add_argument("description", help="素材の説明。プロンプトテンプレートに挿入されます")
     parser.add_argument("--output-dir", type=Path, default=DEFAULT_OUTPUT,
                         help=f"保存先 (default: {DEFAULT_OUTPUT})")
-    parser.add_argument("--model", default=os.getenv("OPENAI_IMAGE_MODEL", "gpt-image-2.5-flare"))
+    parser.add_argument("--model", default=os.getenv("OPENAI_IMAGE_MODEL", "gpt-image-2.5-flare"), help="Legacy option; unused by Hugging Face")
+    parser.add_argument("--backend", choices=("huggingface",), default="huggingface")
+    parser.add_argument("--hf-space", default=HF_SPACE, help="Gradio Space ID (default: %(default)s)")
     parser.add_argument("--size", default="1024x1024")
     parser.add_argument("--quality", choices=("low", "medium", "high", "xhigh", "max", "auto"), default="medium")
     parser.add_argument("--format", dest="output_format", choices=tuple(EXTENSIONS), default="png")
@@ -128,9 +233,22 @@ def main() -> int:
     try:
         name = safe_name(args.name)
         prompt = load_prompt(args.kind, args.description)
-        LOG.info("Generating kind=%s name=%s model=%s size=%s quality=%s", args.kind, name, args.model, args.size, args.quality)
-        image, request_id = request_image(prompt, args.model, args.size, args.quality,
-                                          args.output_format, args.background, args.timeout)
+        LOG.info("Generating kind=%s name=%s backend=%s", args.kind, name, args.backend)
+        if args.backend == "huggingface":
+            LOG.info(
+                "Runtime diagnostics: python=%s pid=%d HF_TOKEN_present=%s",
+                sys.executable, os.getpid(), bool(os.getenv("HF_TOKEN", "").strip()),
+            )
+        if args.backend == "huggingface":
+            if args.output_format != "png":
+                raise GenerationError("Hugging Face backend saves PNG only; use the default --format png")
+            image, request_id = request_huggingface_image(prompt, args.timeout, space_id=args.hf_space)
+            image = as_png(image)
+            model_name = f"{args.hf_space} (ZeroGPU)"
+        else:
+            image, request_id = request_image(prompt, args.model, args.size, args.quality,
+                                               args.output_format, args.background, args.timeout)
+            model_name = args.model
         args.output_dir.mkdir(parents=True, exist_ok=True)
         image_path = args.output_dir / args.kind / f"{name}{EXTENSIONS[args.output_format]}"
         image_path.parent.mkdir(parents=True, exist_ok=True)
@@ -150,9 +268,10 @@ def main() -> int:
             "name": name,
             "path": relative,
             "format": args.output_format,
-            "model": args.model,
-            "size": args.size,
-            "quality": args.quality,
+            "model": model_name,
+            "size": "1024x1024" if args.backend == "huggingface" else args.size,
+            "quality": "4 steps" if args.backend == "huggingface" else args.quality,
+            "backend": args.backend,
             "created_at": datetime.now(timezone.utc).isoformat(),
             "request_id": request_id,
         })
