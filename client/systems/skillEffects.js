@@ -5,6 +5,87 @@ import { areEffectsEnabled, isLowSpecMode } from '../utils/effectsSettings.js';
 // 他プレイヤーが使ったスキルはパーティクル数を減らして負荷を下げる
 const REMOTE_EFFECT_SCALE = 0.5;
 
+// Actor depth is sorted by world Y. Keep transient combat effects just in front
+// of the actor at their location; fixed depths (18–22) put them behind almost
+// every character once they move down the map.
+function effectDepth(y, offset = 24) {
+    return Math.max(1, (Number.isFinite(y) ? y : 0) + offset);
+}
+
+/** Pixel-art ground sigil used as a brief cast cue for magical skills. */
+function showCastSigil(scene, x, y, color, skillId, lowSpec, isRemote) {
+    const radius = lowSpec ? 19 : (['meteor_swarm', 'abyss_storm', 'divine_judgment', 'judgment_light'].includes(skillId) ? 34 : 25);
+    const depth = effectDepth(y, -3);
+    const outer = scene.add.graphics().setPosition(x, y).setDepth(depth);
+    const inner = scene.add.graphics().setPosition(x, y).setDepth(depth + 0.1);
+    const alpha = isRemote ? 0.48 : 0.78;
+    // Several dark skills define near-black tint values that disappear against
+    // grass or stone. Keep their identity through the shape and lift the rune
+    // stroke to a readable violet.
+    const glyphColor = color < 0x404040 ? 0xc084fc : color;
+    const sides = ['thunder', 'chain_lightning', 'thunder_judgment'].some(id => skillId.includes(id)) ? 8
+        : ['fire', 'flame', 'meteor', 'dragon'].some(part => skillId.includes(part)) ? 6
+            : ['dark', 'abyss', 'curse', 'void', 'death', 'shadow'].some(part => skillId.includes(part)) ? 5 : 4;
+
+    // Chunky rings and radial runes stay legible at the game's zoom level.
+    outer.lineStyle(2, glyphColor, alpha);
+    outer.strokeCircle(0, 0, radius);
+    outer.lineStyle(1, 0xffffff, alpha * 0.72);
+    outer.strokeCircle(0, 0, radius * 0.72);
+    for (let i = 0; i < sides; i++) {
+        const angle = (Math.PI * 2 * i / sides) - Math.PI / 2;
+        const ix = Math.cos(angle) * radius * 0.72;
+        const iy = Math.sin(angle) * radius * 0.72;
+        const ox = Math.cos(angle) * radius;
+        const oy = Math.sin(angle) * radius;
+        outer.lineBetween(ix, iy, ox, oy);
+        const runeX = Math.cos(angle + Math.PI / sides) * radius * 0.86;
+        const runeY = Math.sin(angle + Math.PI / sides) * radius * 0.86;
+        outer.fillStyle(glyphColor, alpha);
+        outer.fillRect(runeX - 2, runeY - 2, 4, 4);
+    }
+
+    // Spell families receive different inner geometry, not just a tint.
+    inner.lineStyle(1.5, glyphColor, alpha);
+    if (sides === 6) {
+        for (let i = 0; i < 3; i++) {
+            const a = -Math.PI / 2 + i * Math.PI * 2 / 3;
+            const b = a + Math.PI * 2 / 3;
+            inner.lineBetween(Math.cos(a) * radius * 0.57, Math.sin(a) * radius * 0.57,
+                Math.cos(b) * radius * 0.57, Math.sin(b) * radius * 0.57);
+        }
+    } else if (sides === 8) {
+        inner.strokeCircle(0, 0, radius * 0.42);
+        for (let i = 0; i < 4; i++) {
+            const a = i * Math.PI / 2;
+            inner.lineBetween(Math.cos(a) * radius * 0.22, Math.sin(a) * radius * 0.22,
+                Math.cos(a) * radius * 0.62, Math.sin(a) * radius * 0.62);
+        }
+    } else if (sides === 5) {
+        for (let i = 0; i < 5; i++) {
+            const a = -Math.PI / 2 + i * Math.PI * 2 / 5;
+            const b = a + Math.PI * 4 / 5;
+            inner.lineBetween(Math.cos(a) * radius * 0.55, Math.sin(a) * radius * 0.55,
+                Math.cos(b) * radius * 0.55, Math.sin(b) * radius * 0.55);
+        }
+    } else {
+        inner.strokeCircle(0, 0, radius * 0.38);
+        inner.lineBetween(-radius * 0.35, 0, radius * 0.35, 0);
+        inner.lineBetween(0, -radius * 0.35, 0, radius * 0.35);
+    }
+
+    scene.tweens.add({
+        targets: outer, angle: 360, alpha: 0, scale: 1.16,
+        duration: lowSpec ? 420 : 650,
+        onComplete: () => outer.destroy()
+    });
+    scene.tweens.add({
+        targets: inner, angle: -360, alpha: 0, scale: 0.65,
+        duration: lowSpec ? 360 : 520,
+        onComplete: () => inner.destroy()
+    });
+}
+
 /**
  * プロシージャル Canvas テクスチャの初期化（初回呼び出し時に自動生成）
  * 外部画像アセットに依存せず、常に鮮明で多彩なパーティクルと図形を提供する
@@ -132,7 +213,7 @@ export function showHitEffect(scene, x, y, color = 0xffffff) {
     if (!areEffectsEnabled(scene)) return;
     ensureVfxTextures(scene);
     pixelBurst(scene, x, y, color, 5, 24, 210, 3);
-    const flash = scene.add.rectangle(x, y, 8, 8, 0xffffff).setDepth(22);
+    const flash = scene.add.rectangle(x, y, 8, 8, 0xffffff).setDepth(effectDepth(y));
     scene.tweens.add({ targets: flash, scale: 0.25, alpha: 0, duration: 90, onComplete: () => flash.destroy() });
 }
 
@@ -148,7 +229,7 @@ export function showCriticalEffect(scene, enemy) {
 
     // 黄金の衝撃リング
     if (scene.textures.exists('vfx_ring')) {
-        const ring = scene.add.image(x, y, 'vfx_ring').setTint(0xffd700).setAlpha(0.9).setScale(0.3);
+        const ring = scene.add.image(x, y, 'vfx_ring').setDepth(effectDepth(y, -2)).setTint(0xffd700).setAlpha(0.9).setScale(0.3);
         ring.setBlendMode('ADD');
         scene.tweens.add({
             targets: ring,
@@ -169,7 +250,7 @@ export function showCriticalEffect(scene, enemy) {
         blendMode: 'ADD',
         tint: 0xffd700,
         quantity: 8
-    });
+    }).setDepth(effectDepth(y));
     scene.time.delayedCall(350, () => critEmitter.destroy());
 
     // 弾む「CRITICAL!」
@@ -179,7 +260,7 @@ export function showCriticalEffect(scene, enemy) {
         fontFamily: UI_FONT,
         stroke: '#000000',
         strokeThickness: 5
-    }).setOrigin(0.5).setScale(1.5);
+    }).setOrigin(0.5).setDepth(effectDepth(y, 36)).setScale(1.5);
 
     scene.tweens.add({
         targets: critText,
@@ -210,7 +291,7 @@ export function applySkillEffect(scene, skillId, sourceUser, isRemote = false) {
         const direction = sourceUser.facingDirection || 1;
         const cresTex = scene.textures.exists('vfx_crescent') ? 'vfx_crescent' : null;
         if (cresTex) {
-            const slash = scene.add.image(sourceUser.x + direction * 28, sourceUser.y, 'vfx_crescent');
+            const slash = scene.add.image(sourceUser.x + direction * 28, sourceUser.y, 'vfx_crescent').setDepth(effectDepth(sourceUser.y));
             slash.setTint(0xffffff).setAlpha(0.9).setScale(direction * 0.9, 0.9).setAngle(direction * -20);
             slash.setBlendMode('ADD');
             scene.tweens.add({
@@ -222,7 +303,7 @@ export function applySkillEffect(scene, skillId, sourceUser, isRemote = false) {
                 onComplete: () => slash.destroy()
             });
         } else {
-            const slash = scene.add.rectangle(sourceUser.x + direction * 22, sourceUser.y, 36, 6, 0xffffff, 0.7);
+            const slash = scene.add.rectangle(sourceUser.x + direction * 22, sourceUser.y, 36, 6, 0xffffff, 0.7).setDepth(effectDepth(sourceUser.y));
             scene.tweens.add({ targets: slash, scaleY: 3, alpha: 0, angle: direction * 45, duration: 140, onComplete: () => slash.destroy() });
         }
         return;
@@ -247,7 +328,7 @@ export function applySkillEffect(scene, skillId, sourceUser, isRemote = false) {
         fontFamily: UI_FONT,
         stroke: '#000000',
         strokeThickness: 3
-    }).setOrigin(0.5);
+    }).setOrigin(0.5).setDepth(effectDepth(sourceUser.y, 52));
     scene.tweens.add({ targets: text, y: sourceUser.y - 100, alpha: 0, duration: 900, onComplete: () => text.destroy() });
 
     const startX = sourceUser.x;
@@ -268,6 +349,17 @@ export function applySkillEffect(scene, skillId, sourceUser, isRemote = false) {
         direction, vec, vertical, rot, lowSpec, lowSpecScale, skillColor
     };
 
+    // Short ground glyphs make spell casts read as deliberate magic, while
+    // remaining below characters and avoiding long-lived screen clutter.
+    const magicalCast = !!skill.element || skill.vfx === 'blast' || skill.vfx === 'support'
+        || skill.targetType === 'party' || !!skill.effect?.healPower || !!skill.effect?.buffType
+        || ['blink', 'mana_shield', 'mana_well', 'spirit_bolt', 'arcane_barrage', 'summon',
+            'mega_summon', 'demon_lord_summon', 'undead_knight_summon', 'beast_king_summon',
+            'great_spirit_summon', 'sanctuary', 'holy_sanctuary', 'purifying_ward'].includes(skillId);
+    if (magicalCast && skill.type === 'active') {
+        showCastSigil(scene, startX, startY + 12, skillColor, skillId, lowSpec, isRemote);
+    }
+
     // 技の形と動きで見分けられる専用シグネチャ。共通分類より先に再生する。
     // パッシブは発動演出を持たず、効果発生時の戦闘側フィードバックに任せる。
     if (skill.type === 'active' && playPixelSignature(ctx)) return;
@@ -287,7 +379,7 @@ export function applySkillEffect(scene, skillId, sourceUser, isRemote = false) {
             blendMode: 'ADD',
             tint: color,
             quantity: qty
-        });
+        }).setDepth(effectDepth(startY));
         scene.time.delayedCall(lifespan, () => emitter.destroy());
     };
 
@@ -318,7 +410,7 @@ function pixelBurst(scene, x, y, color, count = 8, spread = 44, duration = 360, 
     for (let i = 0; i < count; i++) {
         const angle = (Math.PI * 2 * i / count) + Phaser.Math.FloatBetween(-0.2, 0.2);
         const distance = Phaser.Math.Between(Math.round(spread * 0.35), spread);
-        const px = scene.add.rectangle(x, y, size, size, color).setDepth(20);
+        const px = scene.add.rectangle(x, y, size, size, color).setDepth(effectDepth(y));
         objects.push(px);
         scene.tweens.add({
             targets: px,
@@ -336,7 +428,7 @@ function pixelBurst(scene, x, y, color, count = 8, spread = 44, duration = 360, 
 function pixelRing(scene, x, y, radius, color, count = 12, duration = 380, size = 4) {
     for (let i = 0; i < count; i++) {
         const angle = (Math.PI * 2 * i) / count;
-        const dot = scene.add.rectangle(x, y, size, size, color).setDepth(19);
+        const dot = scene.add.rectangle(x, y, size, size, color).setDepth(effectDepth(y));
         scene.tweens.add({
             targets: dot,
             x: x + Math.cos(angle) * radius,
@@ -350,7 +442,8 @@ function pixelRing(scene, x, y, radius, color, count = 12, duration = 380, size 
 
 function pixelTrail(scene, x, y, vec, color, length = 5, gap = 9) {
     for (let i = 1; i <= length; i++) {
-        const ghost = scene.add.rectangle(x - vec.x * i * gap, y - vec.y * i * gap, 7, 7, color, 0.7 - i * 0.1).setDepth(18);
+        const ghostY = y - vec.y * i * gap;
+        const ghost = scene.add.rectangle(x - vec.x * i * gap, ghostY, 7, 7, color, 0.7 - i * 0.1).setDepth(effectDepth(ghostY));
         scene.time.delayedCall(i * 35, () => {
             if (!ghost.active) return;
             scene.tweens.add({ targets: ghost, alpha: 0, scale: 0.4, duration: 160, onComplete: () => ghost.destroy() });
@@ -375,7 +468,7 @@ function playPixelSignature(ctx) {
     // 煙幕：四角い煙の塊が足元から広がり、視界を塞ぎ続けない短い演出。
     if (skillId === 'smoke_bomb') {
         for (let i = 0; i < count(9); i++) {
-            const smoke = scene.add.rectangle(startX + Phaser.Math.Between(-12, 12), startY + Phaser.Math.Between(-8, 8), 9, 7, i % 2 ? 0x64748b : 0x94a3b8, 0.8).setDepth(18);
+            const smoke = scene.add.rectangle(startX + Phaser.Math.Between(-12, 12), startY + Phaser.Math.Between(-8, 8), 9, 7, i % 2 ? 0x64748b : 0x94a3b8, 0.8).setDepth(effectDepth(startY));
             scene.tweens.add({ targets: smoke, x: smoke.x + Phaser.Math.Between(-38, 38), y: smoke.y - Phaser.Math.Between(10, 30), scale: 2.2, alpha: 0, duration: 480, onComplete: () => smoke.destroy() });
         }
         pixelRing(scene, startX, startY, 46, 0x94a3b8, count(10), 300, 3);
@@ -393,8 +486,8 @@ function playPixelSignature(ctx) {
 
     // 突撃命令：旗印のピクセルと前方へ走る指揮波。
     if (skillId === 'command_attack') {
-        const flag = scene.add.rectangle(startX, startY - 22, 3, 22, 0xffd700).setDepth(20);
-        const pennant = scene.add.rectangle(startX + 6, startY - 28, 11, 7, 0xffd700).setDepth(20);
+        const flag = scene.add.rectangle(startX, startY - 22, 3, 22, 0xffd700).setDepth(effectDepth(startY));
+        const pennant = scene.add.rectangle(startX + 6, startY - 28, 11, 7, 0xffd700).setDepth(effectDepth(startY));
         scene.tweens.add({ targets: [flag, pennant], alpha: 0, y: '-=8', duration: 450, onComplete: () => { flag.destroy(); pennant.destroy(); } });
         pixelRing(scene, startX, startY, 55, 0xffd700, count(12), 380, 3);
         return true;
@@ -412,7 +505,8 @@ function playPixelSignature(ctx) {
         if (['spike_guard', 'war_cry', 'primal_roar'].includes(skillId)) {
             for (let i = 0; i < count(8); i++) {
                 const angle = i * Math.PI / 4;
-                const spike = scene.add.rectangle(startX + Math.cos(angle) * radius * 0.65, startY + Math.sin(angle) * radius * 0.65, 4, 14, targetColor).setRotation(angle).setDepth(20);
+                const spikeY = startY + Math.sin(angle) * radius * 0.65;
+                const spike = scene.add.rectangle(startX + Math.cos(angle) * radius * 0.65, spikeY, 4, 14, targetColor).setRotation(angle).setDepth(effectDepth(spikeY));
                 scene.tweens.add({ targets: spike, alpha: 0, scaleY: 0.4, duration: 380, onComplete: () => spike.destroy() });
             }
         }
@@ -451,14 +545,14 @@ function playPixelSignature(ctx) {
             const offset = shots === 1 ? 0 : (i - (shots - 1) / 2) * 0.16;
             const angle = ctx.rot + offset;
             const vx = Math.cos(angle), vy = Math.sin(angle);
-            const projectile = scene.add.rectangle(startX + vx * 16, startY + vy * 16, profile.w, profile.h, profile.color).setRotation(angle).setDepth(19);
+            const projectile = scene.add.rectangle(startX + vx * 16, startY + vy * 16, profile.w, profile.h, profile.color).setRotation(angle).setDepth(effectDepth(startY + vy * 16));
             const destX = startX + vx * actualRange;
             const destY = startY + vy * actualRange;
             for (let t = 1; t <= (lowSpec ? Math.max(2, profile.trail - 2) : profile.trail); t++) {
-                const dot = scene.add.rectangle(startX + vx * (t * 12), startY + vy * (t * 12), 3, 3, profile.color, 0.7).setDepth(18);
+                const dot = scene.add.rectangle(startX + vx * (t * 12), startY + vy * (t * 12), 3, 3, profile.color, 0.7).setDepth(effectDepth(startY + vy * (t * 12)));
                 scene.time.delayedCall(100 + t * 22, () => { if (dot.active) scene.tweens.add({ targets: dot, alpha: 0, duration: 160, onComplete: () => dot.destroy() }); });
             }
-            scene.tweens.add({ targets: projectile, x: destX, y: destY, duration: skillId === 'quick_draw' || skillId === 'headshot' ? 135 : 290, onComplete: () => {
+            scene.tweens.add({ targets: projectile, x: destX, y: destY, depth: effectDepth(destY), duration: skillId === 'quick_draw' || skillId === 'headshot' ? 135 : 290, onComplete: () => {
                 projectile.destroy();
                 pixelBurst(scene, destX, destY, profile.impact, count(profile.explosion ? 12 : 5), profile.explosion ? 42 : 20, 320, 3);
                 if (profile.explosion) pixelRing(scene, destX, destY, 45, profile.impact, count(12), 350, 3);
@@ -473,7 +567,8 @@ function playPixelSignature(ctx) {
         for (let i = 1; i <= hops; i++) {
             const nextX = startX + vec.x * (Math.min(actualRange, 180) * i / hops) + Phaser.Math.Between(-9, 9);
             const nextY = startY + vec.y * (Math.min(actualRange, 180) * i / hops) + Phaser.Math.Between(-9, 9);
-            const bolt = scene.add.rectangle((lastX + nextX) / 2, (lastY + nextY) / 2, Math.hypot(nextX - lastX, nextY - lastY), 3, 0xfef08a).setRotation(Math.atan2(nextY - lastY, nextX - lastX)).setDepth(21);
+            const boltY = (lastY + nextY) / 2;
+            const bolt = scene.add.rectangle((lastX + nextX) / 2, boltY, Math.hypot(nextX - lastX, nextY - lastY), 3, 0xfef08a).setRotation(Math.atan2(nextY - lastY, nextX - lastX)).setDepth(effectDepth(boltY));
             scene.time.delayedCall((i - 1) * 65, () => {
                 if (!bolt.active) return;
                 scene.tweens.add({ targets: bolt, alpha: 0, scaleY: 2.6, duration: 180, onComplete: () => bolt.destroy() });
@@ -488,7 +583,7 @@ function playPixelSignature(ctx) {
         const strikes = lowSpec ? 3 : 5;
         for (let i = 0; i < strikes; i++) {
             const px = startX + Phaser.Math.Between(-65, 65), py = startY + Phaser.Math.Between(-58, 58);
-            const bolt = scene.add.rectangle(px, py - 72, 4, 76, 0xfef08a).setDepth(21);
+            const bolt = scene.add.rectangle(px, py - 72, 4, 76, 0xfef08a).setDepth(effectDepth(py));
             scene.time.delayedCall(i * 95, () => {
                 if (!bolt.active) return;
                 scene.tweens.add({ targets: bolt, alpha: 0, scaleX: 2, duration: 190, onComplete: () => bolt.destroy() });
@@ -504,7 +599,7 @@ function playPixelSignature(ctx) {
         for (let i = 0; i < count(12); i++) {
             const angle = i * Math.PI * 2 / 12;
             const x = startX + Math.cos(angle) * 64, y = startY + Math.sin(angle) * 64;
-            const fragment = scene.add.rectangle(x, y, 4, 4, color).setDepth(20);
+            const fragment = scene.add.rectangle(x, y, 4, 4, color).setDepth(effectDepth(y));
             scene.tweens.add({ targets: fragment, x: startX, y: startY, alpha: 0, duration: 230, onComplete: () => {
                 fragment.destroy();
                 pixelRing(scene, startX, startY, Math.min(actualRange * 0.4, 76), color, count(12), 320, 3);
@@ -512,7 +607,7 @@ function playPixelSignature(ctx) {
         }
         if (skillId === 'void_prison') {
             for (let i = 0; i < 4; i++) {
-                const bar = scene.add.rectangle(tx, ty, 3, 48, 0xc084fc).setRotation(i * Math.PI / 4).setDepth(19);
+                const bar = scene.add.rectangle(tx, ty, 3, 48, 0xc084fc).setRotation(i * Math.PI / 4).setDepth(effectDepth(ty));
                 scene.tweens.add({ targets: bar, alpha: 0, scaleY: 0.4, duration: 520, delay: i * 45, onComplete: () => bar.destroy() });
             }
         }
@@ -521,7 +616,7 @@ function playPixelSignature(ctx) {
     }
 
     if (['judgment_light', 'exorcism', 'divine_judgment'].includes(skillId)) {
-        const pillar = scene.add.rectangle(tx, ty - 35, skillId === 'judgment_light' ? 10 : 6, 72, 0xfef3a5).setDepth(21);
+        const pillar = scene.add.rectangle(tx, ty - 35, skillId === 'judgment_light' ? 10 : 6, 72, 0xfef3a5).setDepth(effectDepth(ty));
         scene.tweens.add({ targets: pillar, scaleX: 2.2, alpha: 0, duration: 350, onComplete: () => pillar.destroy() });
         pixelRing(scene, tx, ty, Math.min(actualRange * 0.28, 54), 0xfacc15, count(12), 400, 3);
         pixelBurst(scene, tx, ty, 0xffffff, count(8), 30, 420, 3);
@@ -530,7 +625,7 @@ function playPixelSignature(ctx) {
 
     if (['slash', 'heavy_slash', 'shield_bash', 'hammer_strike', 'guardian_slash', 'smite', 'holy_smash', 'sanctified_strike', 'vengeful_strike', 'dragon_god_slash'].includes(skillId)) {
         const color = skillId === 'dragon_god_slash' ? 0xff7a24 : skillId === 'smite' || skillId === 'holy_smash' || skillId === 'sanctified_strike' ? 0xfef08a : skillColor;
-        const blade = scene.add.rectangle(tx, ty, skillId === 'heavy_slash' || skillId === 'dragon_god_slash' ? 62 : 42, skillId === 'heavy_slash' ? 7 : 4, color).setRotation(ctx.rot - 0.58).setDepth(20);
+        const blade = scene.add.rectangle(tx, ty, skillId === 'heavy_slash' || skillId === 'dragon_god_slash' ? 62 : 42, skillId === 'heavy_slash' ? 7 : 4, color).setRotation(ctx.rot - 0.58).setDepth(effectDepth(ty));
         scene.tweens.add({ targets: blade, angle: blade.angle + 70, scaleX: 1.15, alpha: 0, duration: skillId === 'heavy_slash' ? 250 : 175, onComplete: () => blade.destroy() });
         pixelBurst(scene, tx, ty, color, count(skillId === 'heavy_slash' || skillId === 'dragon_god_slash' ? 10 : 5), 28, 290, 3);
         if (['heavy_slash', 'shield_bash', 'hammer_strike', 'dragon_god_slash'].includes(skillId)) pixelRing(scene, tx, ty, 35, color, count(10), 280, 3);
@@ -543,7 +638,7 @@ function playPixelSignature(ctx) {
         const parts = lowSpec ? 3 : 5;
         for (let i = 0; i < parts; i++) {
             const angle = i * Math.PI * 2 / parts;
-            const blade = scene.add.rectangle(startX, startY, Math.min(actualRange * 0.55, 80), 4, color).setOrigin(0, 0.5).setRotation(angle).setDepth(19);
+            const blade = scene.add.rectangle(startX, startY, Math.min(actualRange * 0.55, 80), 4, color).setOrigin(0, 0.5).setRotation(angle).setDepth(effectDepth(startY));
             scene.tweens.add({ targets: blade, angle: angle + 300, alpha: 0, scaleX: 1.15, duration: 460, onComplete: () => blade.destroy() });
         }
         pixelRing(scene, startX, startY, Math.min(actualRange * 0.42, 86), color, count(16), 440, 3);
@@ -555,7 +650,7 @@ function playPixelSignature(ctx) {
         const bullets = skillId === 'acrobatic_fire' ? 5 : skillId === 'bullet_storm' ? 7 : 1;
         for (let i = 0; i < bullets; i++) {
             const angle = ctx.rot + (i - (bullets - 1) / 2) * 0.08;
-            const bullet = scene.add.rectangle(startX, startY, 3, 12, skillColor).setRotation(angle).setDepth(19);
+            const bullet = scene.add.rectangle(startX, startY, 3, 12, skillColor).setRotation(angle).setDepth(effectDepth(startY));
             scene.tweens.add({ targets: bullet, x: startX + Math.cos(angle) * actualRange, y: startY + Math.sin(angle) * actualRange, duration: 230, onComplete: () => {
                 const ix = bullet.x, iy = bullet.y;
                 bullet.destroy();
@@ -569,7 +664,7 @@ function playPixelSignature(ctx) {
         const n = lowSpec ? 3 : 5;
         for (let i = 0; i < n; i++) {
             const angle = ctx.rot + (i - (n - 1) / 2) * 0.22;
-            const star = scene.add.rectangle(startX, startY, 9, 9, 0xd1d5db).setRotation(Math.PI / 4).setDepth(19);
+            const star = scene.add.rectangle(startX, startY, 9, 9, 0xd1d5db).setRotation(Math.PI / 4).setDepth(effectDepth(startY));
             scene.tweens.add({ targets: star, x: startX + Math.cos(angle) * actualRange, y: startY + Math.sin(angle) * actualRange, angle: 765, duration: 300, onComplete: () => {
                 const ix = star.x, iy = star.y;
                 star.destroy();
@@ -582,7 +677,8 @@ function playPixelSignature(ctx) {
     if (['soul_drain', 'void_reaver'].includes(skillId)) {
         const color = skillId === 'void_reaver' ? 0xa855f7 : 0x8b5cf6;
         for (let i = 0; i < count(7); i++) {
-            const mote = scene.add.rectangle(tx + Phaser.Math.Between(-28, 28), ty + Phaser.Math.Between(-24, 24), 4, 4, color).setDepth(19);
+            const moteY = ty + Phaser.Math.Between(-24, 24);
+            const mote = scene.add.rectangle(tx + Phaser.Math.Between(-28, 28), moteY, 4, 4, color).setDepth(effectDepth(moteY));
             scene.tweens.add({ targets: mote, x: startX, y: startY, alpha: 0, duration: 380 + i * 35, onComplete: () => mote.destroy() });
         }
         pixelRing(scene, tx, ty, 34, color, count(10), 350, 3);
@@ -592,7 +688,7 @@ function playPixelSignature(ctx) {
     if (skillId === 'grave_call') {
         for (let i = 0; i < count(6); i++) {
             const x = tx + Phaser.Math.Between(-45, 45), y = ty + Phaser.Math.Between(-30, 30);
-            const hand = scene.add.rectangle(x, y + 18, 5, 18, 0x94a3b8).setDepth(19);
+            const hand = scene.add.rectangle(x, y + 18, 5, 18, 0x94a3b8).setDepth(effectDepth(y + 18));
             scene.tweens.add({ targets: hand, y: y - 8, alpha: 0, duration: 360, delay: i * 45, onComplete: () => hand.destroy() });
         }
         pixelRing(scene, tx, ty, Math.min(actualRange * 0.32, 60), 0x64748b, count(12), 400, 3);
@@ -610,12 +706,12 @@ function playPixelSignature(ctx) {
         pixelTrail(scene, startX, startY, vec, skillColor, lowSpec ? 3 : 6, 8);
         pixelBurst(scene, startX, startY, skillColor, count(6), 22, 260, 3);
         if (skillId === 'utsusemi') {
-            const log = scene.add.rectangle(startX, startY, 9, 20, 0x8b5a2b).setAngle(90).setDepth(18);
+            const log = scene.add.rectangle(startX, startY, 9, 20, 0x8b5a2b).setAngle(90).setDepth(effectDepth(startY));
             scene.tweens.add({ targets: log, scale: 1.4, alpha: 0, duration: 420, onComplete: () => log.destroy() });
         }
         if (skillId === 'shadow_assassinate') {
             pixelBurst(scene, tx, ty, 0x6b21a8, count(10), 30, 280, 3);
-            const hit = scene.add.rectangle(tx, ty, 48, 4, 0xd8b4fe).setRotation(ctx.rot).setDepth(20);
+            const hit = scene.add.rectangle(tx, ty, 48, 4, 0xd8b4fe).setRotation(ctx.rot).setDepth(effectDepth(ty));
             scene.tweens.add({ targets: hit, scaleX: 1.5, alpha: 0, duration: 160, onComplete: () => hit.destroy() });
             return true;
         }
@@ -630,7 +726,8 @@ function playPixelSignature(ctx) {
         const radius = Math.max(42, Math.min(actualRange, 120));
         for (let i = 0; i < count(skillId === 'earthquake' ? 7 : 4); i++) {
             const angle = (Math.PI * 2 * i / (lowSpec ? 5 : 7)) + Phaser.Math.FloatBetween(-0.13, 0.13);
-            const crack = scene.add.rectangle(startX + Math.cos(angle) * radius * 0.42, startY + Math.sin(angle) * radius * 0.42, radius * 0.62, 3, crackColor).setRotation(angle).setDepth(17);
+            const crackY = startY + Math.sin(angle) * radius * 0.42;
+            const crack = scene.add.rectangle(startX + Math.cos(angle) * radius * 0.42, crackY, radius * 0.62, 3, crackColor).setRotation(angle).setDepth(effectDepth(crackY, -3));
             crack.setOrigin(0, 0.5);
             scene.tweens.add({ targets: crack, scaleX: 0, alpha: 0, duration: 360, onComplete: () => crack.destroy() });
         }
@@ -647,7 +744,8 @@ function playPixelSignature(ctx) {
         for (let i = 0; i < shots; i++) {
             const px = tx + Phaser.Math.Between(-Math.min(actualRange * 0.42, 95), Math.min(actualRange * 0.42, 95));
             const py = ty + Phaser.Math.Between(-Math.min(actualRange * 0.32, 70), Math.min(actualRange * 0.32, 70));
-            const projectile = scene.add.rectangle(px + Phaser.Math.Between(-28, 28), py - (isMeteor ? 95 : 70), isMeteor ? 9 : 3, isMeteor ? 9 : 13, isMeteor ? 0xff7838 : skillColor).setDepth(18);
+            const projectileY = py - (isMeteor ? 95 : 70);
+            const projectile = scene.add.rectangle(px + Phaser.Math.Between(-28, 28), projectileY, isMeteor ? 9 : 3, isMeteor ? 9 : 13, isMeteor ? 0xff7838 : skillColor).setDepth(effectDepth(projectileY));
             projectile.setRotation(isMeteor ? -0.65 : -0.15);
             scene.time.delayedCall(i * (lowSpec ? 55 : 38), () => {
                 if (!projectile.active) return;
@@ -667,7 +765,8 @@ function playPixelSignature(ctx) {
         const arcs = skillId === 'blade_storm' || skillId === 'rampage_slash' ? 4 : 2;
         for (let i = 0; i < arcs; i++) {
             scene.time.delayedCall(i * (arcs > 2 ? 75 : 45), () => {
-                const slash = scene.add.rectangle(tx, ty + (i % 2 ? 9 : -9), Math.max(26, actualRange * 0.48), 4, colors[i % colors.length]).setRotation(ctx.rot + (i % 2 ? 0.48 : -0.48)).setDepth(20);
+                const slashY = ty + (i % 2 ? 9 : -9);
+                const slash = scene.add.rectangle(tx, slashY, Math.max(26, actualRange * 0.48), 4, colors[i % colors.length]).setRotation(ctx.rot + (i % 2 ? 0.48 : -0.48)).setDepth(effectDepth(slashY));
                 scene.tweens.add({ targets: slash, scaleX: 1.18, alpha: 0, duration: 180, onComplete: () => slash.destroy() });
                 pixelBurst(scene, tx, ty, colors[i % colors.length], count(3), 20, 200, 3);
             });
@@ -692,7 +791,7 @@ function playPixelSignature(ctx) {
         const shots = skill.rangeType === 'fan' ? Math.min(5, skill.maxTargets || 3) : 1;
         for (let i = 0; i < shots; i++) {
             const angle = rot + (shots > 1 ? (i - (shots - 1) / 2) * 0.13 : 0);
-            const px = scene.add.rectangle(startX, startY, 4 + seed % 5, 9 + seed % 9, skillColor).setRotation(angle).setDepth(19);
+            const px = scene.add.rectangle(startX, startY, 4 + seed % 5, 9 + seed % 9, skillColor).setRotation(angle).setDepth(effectDepth(startY));
             const pxTo = startX + Math.cos(angle) * actualRange, pyTo = startY + Math.sin(angle) * actualRange;
             scene.tweens.add({ targets: px, x: pxTo, y: pyTo, duration: 240 + seed % 100, onComplete: () => {
                 px.destroy();
@@ -715,7 +814,8 @@ function playPixelSignature(ctx) {
     const arcs = skill.multiHits ? Math.min(skill.multiHits, 5) : 1 + seed % 3;
     for (let i = 0; i < arcs; i++) {
         scene.time.delayedCall(i * 50, () => {
-            const line = scene.add.rectangle(tx, ty + (i % 2 ? 7 : -7), 28 + seed % 38, 3 + seed % 3, skillColor).setRotation(rot + ((seed % 7) - 3) * 0.11 + i * 0.19).setDepth(20);
+            const lineY = ty + (i % 2 ? 7 : -7);
+            const line = scene.add.rectangle(tx, lineY, 28 + seed % 38, 3 + seed % 3, skillColor).setRotation(rot + ((seed % 7) - 3) * 0.11 + i * 0.19).setDepth(effectDepth(lineY));
             scene.tweens.add({ targets: line, scaleX: 1.2, alpha: 0, duration: 190 + seed % 80, onComplete: () => line.destroy() });
             pixelBurst(scene, tx, ty, skillColor, count(3), 18, 220, 3);
         });

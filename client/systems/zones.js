@@ -59,7 +59,10 @@ export function startSkillZone(scene, skillId, x, y, opts = {}) {
     // ---- 描画: 円（塗り＋縁）＋ゆっくり回る魔法陣 ----
     const parts = [];
     if (showVisual) {
-        const disc = scene.add.circle(x, y, radius, color, 0.13).setStrokeStyle(3, color, 0.75).setDepth(1);
+        // Y-sort ground zones above the floor tiles but below actors standing
+        // inside them. A fixed depth of 1 buried the zone under map layers.
+        const groundDepth = Math.max(1, y - 4);
+        const disc = scene.add.circle(x, y, radius, color, 0.13).setStrokeStyle(3, color, 0.75).setDepth(groundDepth);
         parts.push(disc);
         scene.tweens.add({ targets: disc, alpha: { from: 1, to: 0.55 }, yoyo: true, repeat: -1, duration: 800 });
 
@@ -67,7 +70,7 @@ export function startSkillZone(scene, skillId, x, y, opts = {}) {
             ensureVfxTextures(scene);
             if (scene.textures.exists('vfx_magic_circle')) {
                 const mc = scene.add.image(x, y, 'vfx_magic_circle').setTint(color)
-                    .setScale((radius * 2) / 128).setAlpha(0.4).setDepth(1);
+                    .setScale((radius * 2) / 128).setAlpha(0.62).setDepth(groundDepth + 0.1);
                 mc.setBlendMode('ADD');
                 parts.push(mc);
                 scene.tweens.add({ targets: mc, angle: 360, duration: 9000, repeat: -1 });
