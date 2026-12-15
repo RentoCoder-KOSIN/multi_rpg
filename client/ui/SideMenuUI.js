@@ -82,6 +82,12 @@ export default class SideMenuUI {
 
         this.container.add(this.toggleBtn);
 
+        if (this.scene.isMobile) {
+            this.createDockButton(-68, '💬', 'CHAT', 0xc080ff, () => this.scene.chatUI?.toggle());
+            this.talkButton = this.createDockButton(68, '✦', 'TALK', 0xffd45c, () => this.scene.handleInteraction?.());
+            this.setTalkAvailable(false);
+        }
+
         // Item list (hidden at first). Expands downward under the toggle button.
         this.menuItems = this.scene.add.container(0, 0).setVisible(false);
         this.container.add(this.menuItems);
@@ -93,7 +99,7 @@ export default class SideMenuUI {
             panel.on('pointerdown', (pointer, x, y, event) => event?.stopPropagation());
             this.menuItems.add(panel);
             const gapX = Math.min(56, Math.max(42, (width - 110) / 2));
-            MENU_ITEMS.forEach((item, index) => {
+            MENU_ITEMS.filter(item => item.ui !== 'chatUI').forEach((item, index) => {
                 const col = index % 2;
                 const row = Math.floor(index / 2);
                 const x = col === 0 ? -gapX : gapX;
@@ -106,6 +112,33 @@ export default class SideMenuUI {
                 this.buttons.push(this.createItemButton(item, { x: 0, y }));
             });
         }
+    }
+
+    createDockButton(x, icon, label, color, action) {
+        const btn = this.scene.add.container(x, 0);
+        const bg = this.scene.add.circle(0, 0, 20, 0x101c2b, 0.78).setStrokeStyle(2, color, 0.85);
+        const glyph = this.scene.add.text(0, -4, icon, { fontSize: '18px', color: '#ffffff' }).setOrigin(0.5);
+        const caption = this.scene.add.text(0, 11, label, {
+            fontSize: '7px', color: '#ffffff', fontFamily: UI_FONT, stroke: '#101c2b', strokeThickness: 2
+        }).setOrigin(0.5);
+        btn.add([bg, glyph, caption]);
+        btn.setSize(44, 44).setInteractive(new Phaser.Geom.Circle(0, 0, 22), Phaser.Geom.Circle.Contains);
+        btn.on('pointerdown', (pointer, x, y, event) => {
+            event?.stopPropagation();
+            bg.setFillStyle(color, 0.42);
+            action();
+        });
+        btn.on('pointerup', () => bg.setFillStyle(0x101c2b, 0.78));
+        btn.on('pointerout', () => bg.setFillStyle(0x101c2b, 0.78));
+        this.container.add(btn);
+        return btn;
+    }
+
+    setTalkAvailable(available) {
+        if (!this.talkButton) return;
+        const visible = !!available;
+        this.talkButton.setVisible(visible);
+        if (this.talkButton.input) this.talkButton.input.enabled = visible;
     }
 
     createItemButton(item, position, mobile = false) {

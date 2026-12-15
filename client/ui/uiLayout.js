@@ -62,6 +62,14 @@ export const UI_LAYOUT = {
         size: { w: 140, h: 140 }
     },
 
+    // Skill pages sit below the minimap so paging controls stay outside the play field center.
+    mobileSkillPages: {
+        anchor: 'top-right',
+        margin: { x: 15, y: 0 },
+        size: { w: 112, h: 36 },
+        relative: { to: 'minimap', side: 'below', gap: 8 }
+    },
+
     // Party member list: under the status panel in the right-hand information area.
     party: {
         anchor: 'top-right',

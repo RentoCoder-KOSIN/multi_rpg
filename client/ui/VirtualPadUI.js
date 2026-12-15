@@ -28,30 +28,48 @@ export default class VirtualPadUI {
         getUILayout(this.scene).register('virtualDpad', this.movementContainer);
         this.createJoystick();
 
-        // 会話ボタン (Cキー相当)
-        this.createActionButton(-200, -100, '💬', '#ffff00', () => {
-            this.scene.handleInteraction();
-        }, 'Talk');
-
         // Hold to show the attack range, then release to perform the basic attack.
         const attackOwner = 'touch-basic-attack';
-        this.createActionButton(-58, 0, '攻撃', '#ff9b6b',
+        this.createActionButton(-25, 0, '攻撃', '#ff9b6b',
             () => beginBasicAim(this.scene, attackOwner), 'Basic attack', {
                 onRelease: () => this.scene.releaseAim(attackOwner),
                 onCancel: () => this.scene.cancelAim(attackOwner)
             }, this.container, 42);
 
         // Four skill shortcuts per page. Page controls expose all eight saved slots.
-        this.createSkillButton(-140, -110, '1', 0);
-        this.createSkillButton(-80, -145, '2', 1);
-        this.createSkillButton(-80, -70, '3', 2);
-        this.createSkillButton(-140, -30, '4', 3);
-        this.createActionButton(-225, -198, '◀', '#9fcfff', () => this.changeSkillPage(-1), 'Previous skills', {}, this.container, 22);
-        this.skillPageText = this.scene.add.text(-170, -198, '1/2', {
+        this.createSkillButton(-125, -75, '1', 0);
+        this.createSkillButton(-110, -155, '2', 1);
+        this.createSkillButton(-40, -195, '3', 2);
+        this.createSkillButton(-5, -110, '4', 3);
+
+        this.pageContainer = this.scene.add.container(0, 0).setScrollFactor(0).setDepth(150000);
+        pinToScreen(this.pageContainer);
+        getUILayout(this.scene).register('mobileSkillPages', this.pageContainer);
+        const pageBg = this.scene.add.rectangle(56, 18, 112, 36, 0x101c2b, 0.78).setStrokeStyle(1, 0x9fcfff, 0.55);
+        this.pageContainer.add(pageBg);
+        this.createActionButton(18, 18, '◀', '#9fcfff', () => this.changeSkillPage(-1), 'Previous skills', {}, this.pageContainer, 15);
+        this.skillPageText = this.scene.add.text(56, 18, '1/2', {
             fontSize: '13px', color: '#ffffff', fontFamily: UI_FONT, stroke: '#000000', strokeThickness: 3
         }).setOrigin(0.5).setScrollFactor(0).setDepth(150001);
-        this.container.add(this.skillPageText);
-        this.createActionButton(-115, -198, '▶', '#9fcfff', () => this.changeSkillPage(1), 'Next skills', {}, this.container, 22);
+        this.pageContainer.add(this.skillPageText);
+        this.createActionButton(94, 18, '▶', '#9fcfff', () => this.changeSkillPage(1), 'Next skills', {}, this.pageContainer, 15);
+        this.pageContainer.setVisible(false);
+        this._questExpanded = false;
+        this._mapExpanded = false;
+        this.syncPageVisibility = () => this.pageContainer?.setVisible(!this._questExpanded && !this._mapExpanded);
+        this.scene.events.on('mobile-quest-toggle', this.onQuestToggle = expanded => {
+            this._questExpanded = !!expanded;
+            this.syncPageVisibility();
+        });
+        this.scene.events.on('mobile-minimap-toggle', this.onMapToggle = expanded => {
+            this._mapExpanded = !!expanded;
+            this.syncPageVisibility();
+        });
+        this.scene.events.once('shutdown', () => {
+            this.scene.events.off('mobile-quest-toggle', this.onQuestToggle);
+            this.scene.events.off('mobile-minimap-toggle', this.onMapToggle);
+        });
+        this.syncPageVisibility();
 
         this.fitControlsToWidth();
         this.scene.scale.on('resize', this.fitControlsToWidth, this);
@@ -78,9 +96,19 @@ export default class VirtualPadUI {
         const safe = getSafeAreaInsets(this.scene);
         const usableWidth = width - safe.left - safe.right;
         const scale = Math.min(1, Math.max(0.72, usableWidth / 400));
-        const stickCenterX = safe.left + Math.min(usableWidth * 0.28, 155 * scale);
-        this.movementContainer?.setScale(scale).setPosition(stickCenterX - 144 * scale, height - 92 - safe.bottom - 85 * scale);
-        this.container?.setScale(scale).setPosition(width - 12 - safe.right, height - 125 - safe.bottom);
+        const stickCenterX = safe.left + Math.min(usableWidth * 0.22, 130 * scale);
+        this.movementContainer?.setScale(scale).setPosition(stickCenterX - 144 * scale, height - 110 - safe.bottom - 85 * scale);
+        this.container?.setScale(scale).setPosition(width - 28 - safe.right, height - 105 - safe.bottom);
+        const pageLayout = getUILayout(this.scene);
+        if (this.pageContainer) {
+            const mapSize = this.scene.minimapUI?.mobileExpanded
+                ? Math.min(180, usableWidth - 24)
+                : Math.min(120, Math.max(82, usableWidth * 0.3));
+            pageLayout.define('mobileSkillPages', {
+                anchor: 'top-right', margin: { x: 15 + safe.right, y: 23 + safe.top + mapSize },
+                size: { w: 112, h: 36 }
+            });
+        }
     }
 
     createJoystick() {

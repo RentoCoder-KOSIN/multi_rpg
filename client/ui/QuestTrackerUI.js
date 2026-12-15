@@ -73,6 +73,7 @@ export default class QuestTrackerUI {
             if (event) event.stopPropagation();
             this.collapsed = !this.collapsed;
             this.update(this.lastQuests);
+            this.scene.events.emit('mobile-quest-toggle', !this.collapsed);
         });
         this.container.add(headerHit);
 

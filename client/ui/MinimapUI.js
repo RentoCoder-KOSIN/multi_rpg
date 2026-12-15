@@ -96,6 +96,7 @@ export default class MinimapUI {
                 event?.stopPropagation();
                 this.mobileExpanded = !this.mobileExpanded;
                 this.applyMobileSize();
+                this.scene.events.emit('mobile-minimap-toggle', this.mobileExpanded);
             });
             this.container.add(this.mapHitTarget);
             this.applyMobileSize();

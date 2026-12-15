@@ -126,6 +126,8 @@ export function createGameUI(scene, config) {
         scene.isMobile = hasTouch || window.innerWidth <= 768;
         scene.virtualPadUI?.container?.setVisible(scene.isMobile);
         scene.virtualPadUI?.movementContainer?.setVisible(scene.isMobile);
+        scene.virtualPadUI?.pageContainer?.setVisible(scene.isMobile &&
+            !scene.virtualPadUI?._questExpanded && !scene.virtualPadUI?._mapExpanded);
         scene.skillBarUI?.container?.setVisible(!scene.isMobile);
         scene.keyHelpBarUI?.container?.setVisible(!scene.isMobile);
         document.getElementById('game-sidebar')?.classList.toggle('is-mobile-layout', scene.isMobile);
