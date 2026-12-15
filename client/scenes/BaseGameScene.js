@@ -274,6 +274,7 @@ export default class BaseGameScene extends Phaser.Scene {
         if (this.playerNameUI) this.playerNameUI.updatePosition();
         if (this.playerStatsUI) this.playerStatsUI.update();
         if (this.playerHudUI) this.playerHudUI.update();
+        if (this.bossHudUI) this.bossHudUI.update();
         if (this.minimapUI) this.minimapUI.update();
         if (this.partyLocatorUI) this.partyLocatorUI.update();
         if (this.objectiveIndicatorUI) this.objectiveIndicatorUI.update(time);

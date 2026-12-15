@@ -267,6 +267,9 @@ export default class NetworkManager {
                 e.setPosition(data.x, data.y);
             }
         });
+        this.socket.on("enemyAttackTelegraph", (data) => {
+            this.callbacks.onEnemyAttackTelegraph?.(data);
+        });
         this.socket.on("enemyStatUpdate", (data) => {
             const e = this.enemies[data.id];
             if (e && e.active) {

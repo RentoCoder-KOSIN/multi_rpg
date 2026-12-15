@@ -2334,6 +2334,12 @@ export default class Player extends Phaser.Physics.Arcade.Sprite {
             this.body?.setVelocity(0, 0);
             return;
         }
+        const playFacingIdle = () => {
+            const horizontalFacing = this.facingVec?.x ?? this.facingDirection ?? 1;
+            this.anims.play(Math.abs(horizontalFacing) > 0.35
+                ? (horizontalFacing < 0 ? 'idle-left' : 'idle-right')
+                : 'idle', true);
+        };
         if (this.isLocal && cursors) { // Keep cursors check here
             const now = this.scene.time.now;
             const body = this.body;
@@ -2346,7 +2352,7 @@ export default class Player extends Phaser.Physics.Arcade.Sprite {
             if (this.isImmobilized()) {
                 this.moveTarget = null;
                 body.setVelocity(0, 0);
-                this.anims.play('idle', true);
+                playFacingIdle();
                 return;
             }
 
@@ -2374,7 +2380,7 @@ export default class Player extends Phaser.Physics.Arcade.Sprite {
                 if (distance < 5) {
                     this.moveTarget = null;
                     body.setVelocity(0, 0);
-                    this.anims.play('idle', true);
+                    playFacingIdle();
                 } else {
                     const angle = Phaser.Math.Angle.Between(this.x, this.y, this.moveTarget.x, this.moveTarget.y);
                     const vx = Math.cos(angle) * this.speed;
@@ -2401,7 +2407,7 @@ export default class Player extends Phaser.Physics.Arcade.Sprite {
                 }
             } else {
                 body.setVelocity(0, 0);
-                this.anims.play('idle', true);
+                playFacingIdle();
             }
 
             // 自然回復 (2秒ごとにHP 1%, MP 2回復)
@@ -2450,8 +2456,12 @@ export default class Player extends Phaser.Physics.Arcade.Sprite {
                     this.flipX = false;
                     this.facingDirection = dx > 0 ? 1 : -1;
                     this.anims.play(dx > 0 ? 'walk-right' : 'walk-left', true);
-                } else this.anims.play('idle', true);
-            } else this.anims.play('idle', true);
+                } else this.anims.play(Math.abs(this.facingVec?.x || 0) > 0.35
+                    ? (this.facingDirection < 0 ? 'idle-left' : 'idle-right')
+                    : 'idle', true);
+            } else this.anims.play(Math.abs(this.facingVec?.x || 0) > 0.35
+                ? (this.facingDirection < 0 ? 'idle-left' : 'idle-right')
+                : 'idle', true);
         }
     }
 }

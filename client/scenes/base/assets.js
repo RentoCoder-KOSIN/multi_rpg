@@ -10,6 +10,7 @@ export function preloadCommonAssets(scene, config) {
     scene.load.image('tiles', 'assets/tiles/tileChip.png');
     scene.load.tilemapTiledJSON(config.mapKey, config.mapFile);
     scene.load.spritesheet('dude', 'assets/dude.png', { frameWidth: 32, frameHeight: 48 });
+    scene.load.spritesheet('boss-telegraph', 'assets/effects/boss-telegraph.png', { frameWidth: 128, frameHeight: 128 });
 
     // 敵の画像は敵データ（server/data/enemyStats.js の sprite）から。テクスチャキー = 敵のtype
     Object.entries(getAllEnemyStats()).forEach(([type, stats]) => {

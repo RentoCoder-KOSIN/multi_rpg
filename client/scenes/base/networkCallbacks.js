@@ -1,4 +1,5 @@
 import { UI_FONT } from '../../fontConfig.js';
+import { getEnemyDisplayName } from '../../data/enemyStats.js';
 // Server-event handlers for game scenes. Registered once per scene in create().
 import { SKILLS } from '../../data/skills.js';
 import { areEffectsEnabled, isPartyEffectsEnabled } from '../../utils/effectsSettings.js';
@@ -13,6 +14,7 @@ import { ITEMS } from '../../data/items.js';
 import { rollRandomOptions } from '../../data/randomOptions.js';
 import { showAbyssInvite, closeAbyssInvite } from '../../systems/abyssInvite.js';
 import { leaveAbyss } from '../../systems/abyssEntry.js';
+import { showBossAttackTelegraph } from '../../systems/bossTelegraph.js';
 
 /**
  * Register every NetworkManager callback the game scene reacts to.
@@ -24,6 +26,7 @@ export function registerNetworkCallbacks(scene) {
     net.setCallback('onPlayerAdded', (id, px, py) => addOtherPlayer(scene, id, px, py));
     net.setCallback('onEnemySpawned', (enemyData) => spawnEnemyFromServer(scene, enemyData));
     net.setCallback('onEnemyKilled', (enemyData) => handleEnemyKilled(scene, enemyData));
+    net.setCallback('onEnemyAttackTelegraph', (data) => showBossAttackTelegraph(scene, data));
     net.setCallback('onSummonUpdate', (data) => handleSummonUpdate(scene, data));
 
     net.setCallback('onPartyUpdate', (data) => {
@@ -129,6 +132,36 @@ function handleEnemyKilled(scene, enemyData) {
             }
         });
     }
+
+    showRewardToast(scene, enemyData);
+}
+
+function showRewardToast(scene, data) {
+    if (!Number.isFinite(Number(data?.x)) || !Number.isFinite(Number(data?.y))) return;
+    const rewards = [];
+    if (data.exp > 0) rewards.push(`EXP +${data.exp}`);
+    if (data.gold > 0) rewards.push(`GOLD +${data.gold}`);
+    (data.drops || []).forEach(id => {
+        if (ITEMS[id]) rewards.push(`✦ ${ITEMS[id].name}`);
+    });
+    if (rewards.length === 0) return;
+
+    const x = Number(data.x);
+    const y = Number(data.y);
+    const title = getEnemyDisplayName(data.type);
+    const text = scene.add.text(x, y - 70, `${title} 撃破\n${rewards.join('  ·  ')}`, {
+        fontFamily: UI_FONT, fontSize: '12px', color: '#ffe6a3',
+        stroke: '#24121a', strokeThickness: 4, align: 'center',
+        wordWrap: { width: 240, useAdvancedWrap: true }
+    }).setOrigin(0.5).setDepth(y + 180);
+    scene.tweens.add({
+        targets: text,
+        y: y - 112,
+        alpha: 0,
+        duration: 1500,
+        ease: 'Cubic.easeOut',
+        onComplete: () => text.destroy()
+    });
 }
 
 function handleHealed(scene, data) {

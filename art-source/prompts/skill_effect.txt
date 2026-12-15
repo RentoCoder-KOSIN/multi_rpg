@@ -1,0 +1,2 @@
+Create a polished 2D fantasy RPG skill effect sprite. Effect: {{description}}
+One centered, compact, readable magical impact or spell burst, designed to composite over gameplay. Hand-painted pixel-art-inspired illustration with crisp luminous edges and saturated but controlled color. Isolated on a transparent background, with a soft fading edge. No text, letters, UI, frame, watermark, characters, or ground plane.

@@ -1,0 +1,2 @@
+Create a polished 2D fantasy RPG enemy game asset. Subject: {{description}}
+Show one complete enemy, centered, readable at small game scale, with a memorable silhouette and clear hostile character. Hand-painted pixel-art-inspired illustration with crisp edges, restrained detail, and a cohesive fantasy palette. Front three-quarter view, combat-ready pose. Isolated on a transparent background. No text, letters, UI, frame, watermark, extra creatures, or cast shadow.

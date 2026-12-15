@@ -55,11 +55,46 @@ function collectAlivePlayersOnMap(mapKey) {
 // 「攻撃速度が速すぎる」状態になっていた。ENEMY_ATTACK_COOLDOWN_MS で
 // 実際の攻撃間隔をAIの意思決定間隔から独立させる。
 function tryAttack(io, aiManager, enemy, result, mapPlayers) {
+    const boss = isBossType(enemy.type);
     const target = mapPlayers[result.targetPlayerId];
-    if (!target) return;
+    if (!target) {
+        if (boss) {
+            enemy.attackWindupUntil = 0;
+            enemy.attackWindupTargetId = null;
+            enemy.attackWindupX = null;
+            enemy.attackWindupY = null;
+        }
+        return;
+    }
 
     const now = Date.now();
-    if (enemy.lastAttackTime && now - enemy.lastAttackTime < ENEMY_ATTACK_COOLDOWN_MS) return;
+    const resolvingBossWindup = boss && enemy.attackWindupUntil > 0;
+    if (resolvingBossWindup) {
+        if (now < enemy.attackWindupUntil) return;
+        if (enemy.attackWindupTargetId !== result.targetPlayerId) {
+            enemy.attackWindupUntil = 0;
+            enemy.attackWindupTargetId = null;
+            enemy.attackWindupX = null;
+            enemy.attackWindupY = null;
+            return;
+        }
+        const lockedX = enemy.attackWindupX;
+        const lockedY = enemy.attackWindupY;
+        enemy.attackWindupUntil = 0;
+        enemy.attackWindupTargetId = null;
+        enemy.attackWindupX = null;
+        enemy.attackWindupY = null;
+        // A boss swing only lands if its marked target stayed in melee range.
+        const liveTarget = mapPlayers[result.targetPlayerId];
+        if (!liveTarget) return;
+        const liveDistance = Math.hypot(enemy.x - liveTarget.x, enemy.y - liveTarget.y);
+        const def = getEnemyStats(enemy.type);
+        const liveRange = def?.size === 'boss' ? 160 : (def?.size === 'large' ? 100 : ENEMY_ATTACK_RANGE);
+        if (liveDistance >= liveRange) return;
+        if (Math.hypot(liveTarget.x - lockedX, liveTarget.y - lockedY) > 32) return;
+    } else if (enemy.lastAttackTime && now - enemy.lastAttackTime < ENEMY_ATTACK_COOLDOWN_MS) {
+        return;
+    }
 
     // 煙幕（スモークボム）で命中率が下がっている間は、一定確率で空振りする（攻撃は消費される）
     if (enemy.missUntil && enemy.missUntil > now && Math.random() < (enemy.missChance || 0)) {
@@ -72,7 +107,26 @@ function tryAttack(io, aiManager, enemy, result, mapPlayers) {
 
     const distance = Math.hypot(enemy.x - target.x, enemy.y - target.y);
     if (distance < attackRange) {
-        enemy.lastAttackTime = now;
+        if (boss && !resolvingBossWindup) {
+            const windupMs = 500;
+            enemy.lastAttackTime = now;
+            enemy.attackWindupUntil = now + windupMs;
+            enemy.attackWindupTargetId = target.id;
+            enemy.attackWindupX = target.x;
+            enemy.attackWindupY = target.y;
+            io.to(`map:${enemy.mapKey}`).emit("enemyAttackTelegraph", {
+                enemyId: enemy.id,
+                enemyType: enemy.type,
+                x: enemy.x,
+                y: enemy.y,
+                targetX: target.x,
+                targetY: target.y,
+                targetPlayerId: target.id,
+                duration: windupMs
+            });
+            return;
+        }
+        if (!resolvingBossWindup) enemy.lastAttackTime = now;
 
         // レベル差補正: 敵とプレイヤーのレベル差が大きいほど、
         // レベルが高い側に有利になる（格上の攻撃はほぼ通らない）
@@ -107,7 +161,7 @@ const BOSS_AGGRO_RADIUS = 250;   // px: この距離内のプレイヤーを追�
 const BOSS_LEASH_RADIUS = 350;   // px: スポーン地点からこれ以上離れたら瞬間移動で帰還する
 const BOSS_MOVE_SPEED = 70;      // px/秒
 
-function updateBoss(io, aiManager, enemy, mapPlayers) {
+function updateBoss(io, aiManager, enemy, mapPlayers, mapKey) {
     // 最も近い生存プレイヤーを狙う（挑発中は挑発したプレイヤーを優先）
     let target = null;
     let nearest = Infinity;
@@ -136,12 +190,15 @@ function updateBoss(io, aiManager, enemy, mapPlayers) {
     // 攻撃範囲の少し手前まで近づく（範囲内なら立ち止まって攻撃）
     const def = getEnemyStats(enemy.type);
     const attackRange = def?.size === 'boss' ? 160 : (def?.size === 'large' ? 100 : ENEMY_ATTACK_RANGE);
-    if (nearest > attackRange * 0.75) {
+    if (enemy.attackWindupUntil > Date.now()) {
+        // Hold position during the tell so the telegraph remains attached to the attacker.
+    } else if (nearest > attackRange * 0.75) {
         const angle = Math.atan2(target.y - enemy.y, target.x - enemy.x);
         enemy.x += Math.cos(angle) * BOSS_MOVE_SPEED * MOVE_SCALE;
         enemy.y += Math.sin(angle) * BOSS_MOVE_SPEED * MOVE_SCALE;
     }
 
+    enemy.mapKey = mapKey;
     tryAttack(io, aiManager, enemy, { targetPlayerId: target.id }, mapPlayers);
     return "chase";
 }
@@ -156,7 +213,14 @@ function updateMapEnemies(io, aiManager, mapKey) {
         if (isBossType(enemy.type)) {
             const isFrozen = enemy.frozenUntil && Date.now() < enemy.frozenUntil;
             const isParalyzed = enemy.paralyzedUntil && Date.now() < enemy.paralyzedUntil;
-            const action = (isFrozen || isParalyzed) ? "idle" : updateBoss(io, aiManager, enemy, mapPlayers);
+            if (isFrozen || isParalyzed) {
+                enemy.attackWindupUntil = 0;
+                enemy.attackWindupTargetId = null;
+                enemy.attackWindupX = null;
+                enemy.attackWindupY = null;
+            }
+            enemy.mapKey = mapKey;
+            const action = (isFrozen || isParalyzed) ? "idle" : updateBoss(io, aiManager, enemy, mapPlayers, mapKey);
             io.to(`map:${mapKey}`).emit("enemyMoved", { id: enemy.id, x: enemy.x, y: enemy.y, action });
             continue;
         }

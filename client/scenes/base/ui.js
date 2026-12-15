@@ -32,11 +32,13 @@ import FriendWarpDialogUI from '../../ui/FriendWarpDialogUI.js';
 import { bindAdminScene } from '../../ui/AdminUI.js';
 import { getUILayout } from '../../ui/UILayoutManager.js';
 import { createEnemyDebugUI } from '../../utils/enemyDebug.js';
+import BossHudUI from '../../ui/BossHudUI.js';
 
 /**
  * Create the HUD and every window except Shop/Inventory/Party (created earlier in create()).
  */
 export function createGameUI(scene, config) {
+    scene.bossHudUI = new BossHudUI(scene);
     // "[C] talk" prompt. Its position is managed by UILayoutManager ('interactPrompt').
     scene.interactText = scene.add.text(
         0, 0,

@@ -39,6 +39,12 @@ Player.js ──攻撃ヒット→  enemyHit   → server.js
 | `server/data/sharedAI.json` | 学習データの永続化ストレージ |
 | `client/managers/NetworkManager.js` | `enemyAttack`イベント受信（サーバーAI攻撃をクライアントに反映） |
 
+## ボス攻撃の予兆
+
+`size: "boss"` の敵は、近接攻撃の前にサーバーから同じマップの全クライアントへ `enemyAttackTelegraph` を送ります。予兆時間は500msです。攻撃対象が予告地点に残り、解決時にも攻撃範囲内にいる場合だけ、サーバーが従来どおりダメージを確定します。対象が離れた場合、対象が切り替わった場合、またはボスが凍結・麻痺した場合は攻撃をキャンセルします。
+
+クライアントは足元の危険マーカー、攻撃者から対象への線、ボスの短い予備動作を表示します。4フレームのルーン素材 `client/assets/effects/boss-telegraph.png` は `art-source/generate_boss_telegraph.py`（Pillow）から再生成できます。攻撃予兆は `client/systems/bossTelegraph.js`、サーバー判定は `server/services/enemyLoop.js` が担当します。敵撃破時の通知にはサーバー確定位置を含め、経験値・ゴールド・ドロップをその場に表示します。
+
 ---
 
 ## 学習の仕組み

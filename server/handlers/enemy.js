@@ -17,6 +17,8 @@ module.exports = function registerEnemyHandlers(socket, { io, aiManager, enemySe
             id: enemy.id,
             type: enemy.type,
             level: enemy.level,
+            x: enemy.x,
+            y: enemy.y,
             killedBy: playerId,
             exp,
             gold,
