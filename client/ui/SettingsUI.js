@@ -176,6 +176,18 @@ export default class SettingsUI {
             window.location.reload();
         });
         this.container.add(logoutBtn);
+
+        // Mobile browsers require fullscreen to be requested from a user gesture.
+        this.fullscreenButton = this.createButton(0, 140, 'フルスクリーン切替', 0x3b6f9c, () => {
+            try {
+                if (this.scene.scale.isFullscreen) this.scene.scale.stopFullscreen();
+                else this.scene.scale.startFullscreen();
+            } catch (error) {
+                console.warn('[SettingsUI] Fullscreen is unavailable:', error);
+                this.scene.notificationUI?.show('このブラウザーでは全画面表示を利用できません', 'info');
+            }
+        });
+        this.container.add(this.fullscreenButton);
     }
 
     createCheckbox(x, y, label, initialValue, onChange) {

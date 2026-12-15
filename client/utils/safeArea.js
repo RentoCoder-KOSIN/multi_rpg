@@ -17,7 +17,13 @@ export function getSafeAreaInsets(scene) {
     }
     const style = getComputedStyle(probe);
     const gameHeight = (scene?.scale?.gameSize || scene?.scale)?.height || 640;
-    const factor = Math.max(0.1, window.innerHeight / gameHeight);
+    // Safe-area values are CSS pixels. Convert them using the actual canvas
+    // display scale, rather than window.innerHeight: in landscape mobile
+    // browsers the visual viewport and the game root can have different sizes.
+    const canvasHeight = scene?.game?.canvas?.getBoundingClientRect?.().height
+        || document.getElementById('game-root')?.getBoundingClientRect?.().height
+        || window.innerHeight;
+    const factor = Math.max(0.1, canvasHeight / gameHeight);
     return {
         top: parseFloat(style.paddingTop) / factor || 0,
         right: parseFloat(style.paddingRight) / factor || 0,
