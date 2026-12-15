@@ -24,6 +24,7 @@ export default class SkillManagerUI extends BaseWindowUI {
 
         this.listItems = [];
         this.selectedIndex = 0;
+        this._mobileSkillSelection = null;
     }
 
     createUI() {
@@ -104,6 +105,53 @@ export default class SkillManagerUI extends BaseWindowUI {
             }
         };
         this.scene.input.on('wheel', this.wheelHandler);
+
+        // Touch scrolling for the clipped skill list. Dragging does not activate a row.
+        this._skillTouchDown = pointer => {
+            if (!this.isOpen || !this.scene.isMobile || !pointer.wasTouch) return;
+            this._pendingSkillTapIndex = null;
+            const { width, height } = this.scene.scale;
+            const top = height / 2 - 80;
+            const bottom = height - 65;
+            if (pointer.x < 12 || pointer.x > width - 12 || pointer.y < top || pointer.y > bottom) return;
+            this._skillTouchDrag = { id: pointer.id, startY: pointer.y, startListY: this.listContainer.y, moved: false };
+        };
+        this._skillTouchMove = pointer => {
+            const drag = this._skillTouchDrag;
+            if (!drag || drag.id !== pointer.id || !pointer.isDown) return;
+            const delta = pointer.y - drag.startY;
+            if (Math.abs(delta) > 6) drag.moved = true;
+            if (!drag.moved) return;
+            const scale = this.listContainer.scaleY || 1;
+            const minY = -Math.max(0, this.listItems.length * 70 * scale - (this.scene.scale.height / 2 - 145));
+            this.listContainer.y = Phaser.Math.Clamp(drag.startListY + delta, minY, 0);
+        };
+        this._skillTouchUp = pointer => {
+            const drag = this._skillTouchDrag;
+            if (!drag || drag.id !== pointer.id) return;
+            this._skillTouchDrag = null;
+            if (drag.moved) {
+                this._skipSkillTapUntil = Date.now() + 120;
+                this._pendingSkillTapIndex = null;
+                return;
+            }
+            const index = this._pendingSkillTapIndex;
+            this._pendingSkillTapIndex = null;
+            if (Number.isInteger(index)) {
+                this.selectedIndex = index;
+                this._mobileSkillSelection = this.listItems[index]?.isUnlocked ? index : null;
+                this.updateSelection();
+                if (this.listItems[index]?.isUnlocked) {
+                    this.scene.notificationUI?.show('上のスロットをタップしてセット', 'info');
+                } else {
+                    this.handleAction();
+                }
+            }
+        };
+        this.scene.input.on('pointerdown', this._skillTouchDown);
+        this.scene.input.on('pointermove', this._skillTouchMove);
+        this.scene.input.on('pointerup', this._skillTouchUp);
+        this.scene.input.on('pointerupoutside', this._skillTouchUp);
     }
 
     updateListViewport() {
@@ -118,6 +166,14 @@ export default class SkillManagerUI extends BaseWindowUI {
         this.listMaskShape.fillRect(width / 2 - panelWidth / 2 + 20, top,
             Math.max(0, panelWidth - 40), Math.max(0, bottom - top));
         if (this.activeSkillsContainer) this.activeSkillsContainer.setY(-panelHeight / 2 + 125);
+        if (this.activeSkillsContainer) {
+            const slotScale = this.scene.isMobile ? Math.min(1, (width - 24) / (TOTAL_SKILL_SLOTS * 76)) : 1;
+            this.activeSkillsContainer.setScale(slotScale);
+        }
+        if (this.listContainer) {
+            const listScale = this.scene.isMobile ? Math.min(1, (width - 24) / 620) : 1;
+            this.listContainer.setScale(listScale);
+        }
         if (this.guidanceText) this.guidanceText.setY(panelHeight / 2 - 30);
     }
 
@@ -156,6 +212,22 @@ export default class SkillManagerUI extends BaseWindowUI {
             const label = this.scene.add.text(x - 26, y - 26, `${i + 1}`, { fontSize: '11px', color: '#888888' });
 
             this.activeSkillsContainer.add([bg, label]);
+
+            if (this.scene.isMobile) {
+                const slotHit = this.scene.add.rectangle(x, y, 68, 68, 0xffffff, 0)
+                    .setInteractive({ useHandCursor: true });
+                slotHit.on('pointerdown', (pointer, lx, ly, event) => {
+                    event?.stopPropagation();
+                    const item = this.listItems[this.selectedIndex];
+                    if (!item?.isUnlocked || this._mobileSkillSelection !== this.selectedIndex) {
+                        this.scene.notificationUI?.show('先にセットするスキルを選んでください', 'info');
+                        return;
+                    }
+                    this.handleSetSlot(i);
+                    this._mobileSkillSelection = null;
+                });
+                this.activeSkillsContainer.add(slotHit);
+            }
 
             if (quickItem) {
                 const icon = this.scene.add.text(x, y - 6, quickItem.stats?.healMp ? '🔷' : '🧪', { fontSize: '24px' }).setOrigin(0.5);
@@ -547,6 +619,16 @@ export default class SkillManagerUI extends BaseWindowUI {
 
             itemHitArea.on('pointerdown', (p, x, y, event) => {
                 if (event) event.stopPropagation();
+                if (this.scene.isMobile && p.wasTouch) {
+                    if (Date.now() <= (this._skipSkillTapUntil || 0)) return;
+                    this._pendingSkillTapIndex = index;
+                    if (!this._skillTouchDrag || this._skillTouchDrag.id !== p.id) {
+                        this._skillTouchDrag = {
+                            id: p.id, startY: p.y, startListY: this.listContainer.y, moved: false
+                        };
+                    }
+                    return;
+                }
                 this.selectedIndex = index;
                 this.updateSelection();
                 this.handleAction();
@@ -573,7 +655,7 @@ export default class SkillManagerUI extends BaseWindowUI {
                 item.container.setScale(1.02);
 
                 // Scroll
-                const targetY = -(Math.max(0, i - 3) * 70);
+                const targetY = -(Math.max(0, i - 3) * 70 * (this.listContainer.scaleY || 1));
                 this.listContainer.y = targetY;
             } else {
                 this.drawListItem(item.bg, 600, 60, 0x1a1a2e, 0.8, 0x444455, 0.5);
@@ -717,6 +799,12 @@ export default class SkillManagerUI extends BaseWindowUI {
     destroy() {
         if (this.wheelHandler && this.scene?.input) {
             this.scene.input.off('wheel', this.wheelHandler);
+        }
+        if (this.scene?.input) {
+            this.scene.input.off('pointerdown', this._skillTouchDown);
+            this.scene.input.off('pointermove', this._skillTouchMove);
+            this.scene.input.off('pointerup', this._skillTouchUp);
+            this.scene.input.off('pointerupoutside', this._skillTouchUp);
         }
         if (this.keyHandler && this.scene?.input?.keyboard) {
             this.scene.input.keyboard.off('keydown', this.keyHandler);

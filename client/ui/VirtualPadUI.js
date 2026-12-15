@@ -81,6 +81,7 @@ export default class VirtualPadUI {
             this.actionButtons.forEach(({ btn, bg, handlers, tint, idleAlpha }) => {
                 if (!btn._pressed || btn._nativePointerId !== event.pointerId) return;
                 btn._pressed = false;
+                btn._pointerId = null;
                 btn._nativePointerId = null;
                 btn.setScale(1);
                 bg.setFillStyle(tint, idleAlpha);
@@ -96,7 +97,9 @@ export default class VirtualPadUI {
         const safe = getSafeAreaInsets(this.scene);
         const usableWidth = width - safe.left - safe.right;
         const scale = Math.min(1, Math.max(0.72, usableWidth / 400));
-        const stickCenterX = safe.left + Math.min(usableWidth * 0.22, 130 * scale);
+        // Keep the joystick's visible and interactive area away from the screen edge,
+        // where browser safe areas and rounded phone corners make touches unreliable.
+        const stickCenterX = safe.left + Math.min(usableWidth * 0.22, 130 * scale) + 18 * scale;
         this.movementContainer?.setScale(scale).setPosition(stickCenterX - 144 * scale, height - 110 - safe.bottom - 85 * scale);
         this.container?.setScale(scale).setPosition(width - 28 - safe.right, height - 105 - safe.bottom);
         const pageLayout = getUILayout(this.scene);
@@ -296,7 +299,10 @@ export default class VirtualPadUI {
         btn._outerGlow = outerGlow;
 
         btn.on('pointerdown', pointer => {
+            // Ignore a second finger landing on the same button while it is held.
+            if (btn._pressed) return;
             btn._pressed = true;
+            btn._pointerId = pointer.id;
             btn._nativePointerId = pointer.event?.pointerId;
             try { pointer.event?.target?.setPointerCapture?.(btn._nativePointerId); } catch { /* optional */ }
             bg.setFillStyle(tint, 0.86);
@@ -304,8 +310,12 @@ export default class VirtualPadUI {
             this.scene.tweens.add({ targets: btn, scale: 0.92, duration: 65, ease: 'Sine.easeOut' });
             action();
         });
-        btn.on('pointerup', () => {
+        btn.on('pointerup', pointer => {
+            // Phaser emits pointerup for each active touch to every interactive
+            // object. Only the finger that pressed this button may release it.
+            if (!btn._pressed || btn._pointerId !== pointer.id) return;
             btn._pressed = false;
+            btn._pointerId = null;
             btn._nativePointerId = null;
             bg.setFillStyle(tint, idleAlpha);
             this.scene.tweens.killTweensOf(btn);
@@ -313,12 +323,14 @@ export default class VirtualPadUI {
             if (handlers.onRelease) handlers.onRelease();
         });
         btn.on('pointerout', (pointer) => {
+            if (btn._pressed && btn._pointerId !== pointer.id) return;
             bg.setFillStyle(tint, idleAlpha);
             this.scene.tweens.killTweensOf(btn);
             this.scene.tweens.add({ targets: btn, scale: 1, duration: 100, ease: 'Sine.easeOut' });
             // 指を離した時にも pointerout が来るので、まだ押したまま外へ出た時だけ中断扱いにする
             if (handlers.onCancel && btn._pressed) {
                 btn._pressed = false;
+                btn._pointerId = null;
                 btn._nativePointerId = null;
                 handlers.onCancel();
             }

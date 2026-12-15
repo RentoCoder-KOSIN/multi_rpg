@@ -48,6 +48,16 @@ export default class SettingsUI {
 
         this.container = this.scene.add.container(x, y).setScrollFactor(0).setDepth(3000).setVisible(false);
         pinToScreen(this.container);
+        this._fitSettings = () => {
+            const scale = Math.min(1,
+                (this.scene.scale.width - 16) / width,
+                (this.scene.scale.height - 16) / height);
+            this.container?.setScale(Math.max(0.65, scale));
+            this.container?.setPosition(this.scene.scale.width / 2, this.scene.scale.height / 2);
+        };
+        this._fitSettings();
+        this.scene.scale.on('resize', this._fitSettings);
+        this.scene.events.once('shutdown', () => this.scene.scale.off('resize', this._fitSettings));
 
         // 背景
         const bg = this.scene.add.graphics();

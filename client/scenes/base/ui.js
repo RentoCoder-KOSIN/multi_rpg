@@ -123,7 +123,10 @@ export function createGameUI(scene, config) {
     // get touch-friendly choices and controls. Recheck on rotation/resizing.
     const updateMobileMode = () => {
         const hasTouch = !scene.sys.game.device.os.desktop || (navigator.maxTouchPoints || 0) > 0;
-        scene.isMobile = hasTouch || window.innerWidth <= 768;
+        // Touch capability is stable even when Phaser briefly resizes the canvas
+        // while a quest/dialogue UI is opening or closing.
+        scene._touchCapable ||= hasTouch;
+        scene.isMobile = scene._touchCapable || window.innerWidth <= 768;
         scene.virtualPadUI?.container?.setVisible(scene.isMobile);
         scene.virtualPadUI?.movementContainer?.setVisible(scene.isMobile);
         scene.virtualPadUI?.pageContainer?.setVisible(scene.isMobile &&

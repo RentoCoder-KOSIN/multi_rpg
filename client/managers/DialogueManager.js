@@ -2,6 +2,7 @@ import { UI_FONT } from '../fontConfig.js';
 import { JOBS } from "../data/jobs.js";
 import { QUESTS } from "../data/quests.js";
 import { enterAbyssLobby } from "../systems/abyssEntry.js";
+import { getSafeAreaInsets } from '../utils/safeArea.js';
 
 
 export default class DialogueManager {
@@ -10,7 +11,9 @@ export default class DialogueManager {
         this.isTalking = false;
         this.currentNPC = null;
 
-        const width = scene.sys.game.device.os.desktop ? 700 : Math.max(220, Math.min(700, scene.scale.width - 20));
+        const width = scene.isMobile
+            ? Math.max(220, Math.min(700, scene.scale.width - 20))
+            : 700;
         const height = 180;
         const sceneWidth = scene.scale.width;
         const sceneHeight = scene.scale.height;
@@ -414,14 +417,20 @@ export default class DialogueManager {
         if (!this.scene.isMobile) return;
         this.clearBinaryTouchChoices();
         const width = this.scene.scale.width;
-        const y = this.scene.scale.height - 42;
+        const height = this.scene.scale.height;
+        const safe = getSafeAreaInsets(this.scene);
+        const y = height - 45 - safe.bottom;
+        // The buttons replace the keyboard hint on touch devices and sit above
+        // every HUD/control layer so a joystick or skill button cannot cover them.
+        this.choiceText.setVisible(false);
         const makeButton = (x, label, key, color) => {
-            const bg = this.scene.add.rectangle(x, y, 108, 42, color, 1)
+            const buttonWidth = Math.min(132, (width - 36) / 2);
+            const bg = this.scene.add.rectangle(x, y, buttonWidth, 48, color, 1)
                 .setStrokeStyle(2, 0xffffff, 0.9).setInteractive({ useHandCursor: true })
-                .setScrollFactor(0).setDepth(170000);
+                .setScrollFactor(0).setDepth(220000);
             const text = this.scene.add.text(x, y, label, {
-                fontFamily: UI_FONT, fontSize: '16px', color: '#ffffff', stroke: '#000000', strokeThickness: 3
-            }).setOrigin(0.5).setScrollFactor(0).setDepth(170001);
+                fontFamily: UI_FONT, fontSize: '17px', color: '#ffffff', stroke: '#000000', strokeThickness: 3
+            }).setOrigin(0.5).setScrollFactor(0).setDepth(220001);
             bg.on('pointerdown', (pointer, localX, localY, event) => {
                 event?.stopPropagation();
                 this.choiceHandler?.({ key });

@@ -231,6 +231,43 @@ export default class InventoryUI extends BaseWindowUI {
             }
             this.updateSelection();
         });
+
+        this._inventoryTouchMove = pointer => {
+            const drag = this._inventoryTouchDrag;
+            if (!drag || drag.id !== pointer.id || !pointer.isDown) return;
+            const delta = pointer.y - drag.startY;
+            if (Math.abs(delta) > 6) drag.moved = true;
+            if (!drag.moved) return;
+            const scale = this.listContainer.scaleY || 1;
+            const rows = Math.ceil(this.inventory.length / 5);
+            const minY = Math.min(0, 145 - (-110 + Math.max(0, rows - 1) * 110 + 48) * scale);
+            this.listContainer.y = Phaser.Math.Clamp(drag.startListY + delta, minY, 0);
+        };
+        this._inventoryTouchUp = pointer => {
+            const drag = this._inventoryTouchDrag;
+            if (!drag || drag.id !== pointer.id) return;
+            this._inventoryTouchDrag = null;
+            if (drag.moved) {
+                this._skipInventoryTapUntil = Date.now() + 120;
+                this._pendingInventoryTap = null;
+                return;
+            }
+            const index = this._pendingInventoryTap;
+            this._pendingInventoryTap = null;
+            if (Number.isInteger(index)) {
+                this.selectedIndex = index;
+                this.updateSelection();
+                this.handleItemClick(index, false);
+            }
+        };
+        this.scene.input.on('pointermove', this._inventoryTouchMove);
+        this.scene.input.on('pointerup', this._inventoryTouchUp);
+        this.scene.input.on('pointerupoutside', this._inventoryTouchUp);
+        this.scene.events.once('shutdown', () => {
+            this.scene.input.off('pointermove', this._inventoryTouchMove);
+            this.scene.input.off('pointerup', this._inventoryTouchUp);
+            this.scene.input.off('pointerupoutside', this._inventoryTouchUp);
+        });
     }
 
     open() {
@@ -303,6 +340,14 @@ export default class InventoryUI extends BaseWindowUI {
             slot.setInteractive({ useHandCursor: true });
             slot.on('pointerdown', (p, x, y, event) => {
                 if (event) event.stopPropagation();
+                if (this.scene.isMobile && p.wasTouch) {
+                    if (Date.now() <= (this._skipInventoryTapUntil || 0)) return;
+                    this._pendingInventoryTap = index;
+                    this._inventoryTouchDrag = {
+                        id: p.id, startY: p.y, startListY: this.listContainer.y, moved: false
+                    };
+                    return;
+                }
                 this.selectedIndex = index;
                 this.updateSelection();
                 // Shiftを押しながらクリックすると、そのアイテムを所持数分まとめて使用する
@@ -311,6 +356,8 @@ export default class InventoryUI extends BaseWindowUI {
 
             this.slots.push({ bg: slotBg, item: item, container: slot, id: itemId, invItem: invItem, optColorHex }); // invItemも保持
         });
+        const width = (this.scene.scale.gameSize || this.scene.scale).width;
+        this.listContainer.setScale(this.scene.isMobile ? Math.min(1, (width - 24) / 550) : 1);
         this.updateSelection();
     }
 
@@ -366,7 +413,7 @@ export default class InventoryUI extends BaseWindowUI {
                     this.detailText.setText(`${typeStr} ${displayName}${reqText}\n${slot.item.description}${optText}${compareText}`);
                 }
                 // スクロール追従
-                const targetY = -(Math.max(0, Math.floor(index / 5) - 1)) * 110;
+                const targetY = -(Math.max(0, Math.floor(index / 5) - 1)) * 110 * (this.listContainer.scaleY || 1);
                 this.listContainer.y = targetY;
                 slot.container.setScale(1.1);
             } else {

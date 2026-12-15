@@ -42,7 +42,8 @@ export default class GuildQuestBoardUI extends BaseWindowUI {
         // ===== カテゴリフィルタータブ =====
         this._buildCategoryTabs(panelWidth, panelHeight);
 
-        this.descText = this.scene.add.text(0, panelHeight / 2 - 25, '↑↓ / ホイールで選択  |  Enter / クリックで受注・報告', {
+        this.descText = this.scene.add.text(0, panelHeight / 2 - 25,
+            this.scene.isMobile ? '一覧をスワイプ  |  タップで受注・報告' : '↑↓ / ホイールで選択  |  Enter / クリックで受注・報告', {
             fontSize: '11px', fontFamily: UI_FONT, color: '#aaaaaa'
         }).setOrigin(0.5);
         this.container.add(this.descText);
@@ -84,6 +85,32 @@ export default class GuildQuestBoardUI extends BaseWindowUI {
             }
         };
         this.scene.input.on('wheel', this.wheelHandler);
+        this._boardTouchMove = pointer => {
+            const drag = this._boardTouchDrag;
+            if (!drag || drag.id !== pointer.id || !pointer.isDown) return;
+            const scale = this.container.scaleY || 1;
+            const delta = (pointer.y - drag.startY) / scale;
+            if (Math.abs(delta) > 7) drag.moved = true;
+            if (!drag.moved) return;
+            const maxScroll = Math.max(0, this.rows.length * 80 - 320 / scale);
+            this.listContainer.y = Phaser.Math.Clamp(drag.startListY + delta, -maxScroll, 0);
+        };
+        this._boardTouchUp = pointer => {
+            const drag = this._boardTouchDrag;
+            if (!drag || drag.id !== pointer.id) return;
+            this._boardTouchDrag = null;
+            const index = this._pendingBoardTap;
+            this._pendingBoardTap = null;
+            if (drag.moved) return;
+            if (Number.isInteger(index)) {
+                this.selectedIndex = index;
+                this.updateSelection();
+                this.activateSelected();
+            }
+        };
+        this.scene.input.on('pointermove', this._boardTouchMove);
+        this.scene.input.on('pointerup', this._boardTouchUp);
+        this.scene.input.on('pointerupoutside', this._boardTouchUp);
         // マップ移動でUI本体はPhaserが破棄するが、キーボード監視とマスクの参照は
         // 明示的に解放しないと次回のギルド訪問時に古いUIを触ることがある。
         this.scene.events.once('shutdown', () => this.destroy());
@@ -271,7 +298,14 @@ export default class GuildQuestBoardUI extends BaseWindowUI {
 
         box.setSize(560, 70);
         box.setInteractive({ useHandCursor: true });
-        box.on('pointerdown', () => {
+        box.on('pointerdown', pointer => {
+            if (this.scene.isMobile && pointer.wasTouch) {
+                this._pendingBoardTap = index;
+                this._boardTouchDrag = {
+                    id: pointer.id, startY: pointer.y, startListY: this.listContainer.y, moved: false
+                };
+                return;
+            }
             this.selectedIndex = index;
             this.updateSelection();
             this.activateSelected();
@@ -329,6 +363,11 @@ export default class GuildQuestBoardUI extends BaseWindowUI {
         this.keyHandler = null;
         if (this.wheelHandler && this.scene?.input) {
             this.scene.input.off('wheel', this.wheelHandler);
+        }
+        if (this.scene?.input) {
+            this.scene.input.off('pointermove', this._boardTouchMove);
+            this.scene.input.off('pointerup', this._boardTouchUp);
+            this.scene.input.off('pointerupoutside', this._boardTouchUp);
         }
         this.wheelHandler = null;
         if (this.listContainer && this.scene?.tweens) this.scene.tweens.killTweensOf(this.listContainer);
