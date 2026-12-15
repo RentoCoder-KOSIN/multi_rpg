@@ -86,7 +86,25 @@ export async function enterAbyssLobby(scene) {
  */
 export async function leaveAbyss(scene, notice = '') {
     const net = scene.networkManager || scene.registry.get('networkManager');
-    await net?.abyssLeave();
+    let leaveResult = null;
+    try { leaveResult = await net?.abyssLeave(); } catch (_) { /* return to safety if the connection was lost */ }
+    const run = leaveResult?.runResult;
+    if (run && scene.player?.stats) {
+        const stats = scene.player.stats;
+        const history = Array.isArray(stats.abyssRunHistory) ? stats.abyssRunHistory : [];
+        stats.abyssRunHistory = [{
+            floor: Math.max(1, Number(run.floor) || 1),
+            clearedFloor: run.cleared ? Math.max(1, Number(run.floor) || 1) : Math.max(0, (Number(run.floor) || 1) - 1),
+            durationMs: Math.max(0, Number(run.durationMs) || 0),
+            boons: Array.isArray(run.boons) ? run.boons.slice(0, 30) : [],
+            partySize: Math.max(1, Number(run.partySize) || 1),
+            endedAt: Date.now(),
+        }, ...history].slice(0, 20);
+        scene.player.saveStats();
+        const minutes = Math.floor((Number(run.durationMs) || 0) / 60000);
+        const seconds = Math.floor(((Number(run.durationMs) || 0) % 60000) / 1000);
+        notice = `${notice ? `${notice} ` : ''}挑戦結果: 第${run.floor}層${run.cleared ? '突破後' : ''}・${minutes}分${seconds}秒・強化${run.boons?.length || 0}個`;
+    }
     if (scene.player) scene.player.abyssRunBonuses = null;
     scene.registry.set('abyssRunBoons', []);
     scene.registry.set('abyssRun', null);

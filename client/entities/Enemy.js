@@ -237,25 +237,30 @@ export default class Enemy extends Phaser.Physics.Arcade.Sprite {
         this.hpBar.setVisible(this.active);
     }
 
-    takeDamage(amount, attacker, effects = null, hitInfo = null) {
+    takeDamage(amount, attacker, effects = null, hitInfo = null, combatMeta = null) {
         if (!this.active) return;
-
-        // ローカルでのHP変動（予測）
-        this.hp -= amount;
 
         // サーバー管理の敵の場合は、サーバーに通知（凍結や状態異常も一緒に送る）
         if (this.isServerManaged && this.socket && this.id) {
-            const payload = { id: this.id, damage: amount, ...(effects || {}) };
+            const payload = { id: this.id, damage: amount, ...(effects || {}), ...(combatMeta || {}) };
             this.socket.emit('enemyHit', payload);
         }
+
+        // Server-managed enemies may show predicted damage, but only the server
+        // can remove them. Keep one visible HP until the authoritative defeat event.
+        this.hp = this.isServerManaged
+            ? Math.max(1, this.hp - amount)
+            : this.hp - amount;
 
         // ダメージ数値の表示（属性が付いていればその色、相性が良い/悪いなら背景エフェクト）
         showDamageNumber(this.scene, this.x, this.y, amount, hitInfo || {});
 
-        if (this.hp <= 0) {
+        if (!this.isServerManaged && this.hp <= 0) {
             // ゴールドドロップのビジュアルエフェクトは維持したいが、
             // サーバーからの確定値（goldValue）を使用するように考慮
             this.die();
+        } else {
+            this.updateHealthBar();
         }
     }
 

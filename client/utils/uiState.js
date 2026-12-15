@@ -18,6 +18,9 @@ export function isAnyWindowOpen(scene) {
         scene.chatUI?.isOpen ||
         scene.reincarnationUI?.isOpen ||
         scene.achievementUI?.isOpen ||
+        scene.monsterCodexUI?.isOpen ||
+        scene.equipmentCodexUI?.isOpen ||
+        scene.buildPresetUI?.isOpen ||
         scene.jobSkillPreviewUI?.isOpen ||
         scene.keyGuideWindowUI?.isOpen ||
         scene.tradeUI?.isOpen ||

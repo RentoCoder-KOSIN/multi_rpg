@@ -95,7 +95,7 @@ export class AbyssManager {
         scene.notificationUI?.show(`🎉 【深淵 第 ${floor} 層 突破！】 次層ポータルが出現！`, 'success');
 
         // 次の階層まで進んだ記録
-        this.recordFloor(floor + 1);
+        this.recordFloor(floor);
 
         if (player && rewards) this.grantRewards(player, rewards);
         if (Array.isArray(boonChoices) && boonChoices.length) this.showBoonPicker(boonChoices);

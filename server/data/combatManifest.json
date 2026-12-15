@@ -1,0 +1,3936 @@
+{
+  "version": 1,
+  "skills": {
+    "fighting_spirit": {
+      "id": "fighting_spirit",
+      "type": "passive",
+      "cd": 0,
+      "mpCost": 0,
+      "damageMult": 0,
+      "element": null,
+      "range": 0,
+      "rangeType": "circle",
+      "hitType": "area",
+      "maxTargets": null,
+      "multiHits": 1,
+      "defScaling": 0,
+      "hpScaling": 0,
+      "effect": {
+        "atkMult": 1.1
+      }
+    },
+    "counter_stance": {
+      "id": "counter_stance",
+      "type": "passive",
+      "cd": 0,
+      "mpCost": 0,
+      "damageMult": 0,
+      "element": null,
+      "range": 0,
+      "rangeType": "circle",
+      "hitType": "area",
+      "maxTargets": null,
+      "multiHits": 1,
+      "defScaling": 0,
+      "hpScaling": 0,
+      "effect": {
+        "defMult": 1.08,
+        "critChanceFlat": 0.03
+      }
+    },
+    "mana_well": {
+      "id": "mana_well",
+      "type": "passive",
+      "cd": 0,
+      "mpCost": 0,
+      "damageMult": 0,
+      "element": null,
+      "range": 0,
+      "rangeType": "circle",
+      "hitType": "area",
+      "maxTargets": null,
+      "multiHits": 1,
+      "defScaling": 0,
+      "hpScaling": 0,
+      "effect": {
+        "maxMpFlat": 50
+      }
+    },
+    "immovable_body": {
+      "id": "immovable_body",
+      "type": "passive",
+      "cd": 0,
+      "mpCost": 0,
+      "damageMult": 0,
+      "element": null,
+      "range": 0,
+      "rangeType": "circle",
+      "hitType": "area",
+      "maxTargets": null,
+      "multiHits": 1,
+      "defScaling": 0,
+      "hpScaling": 0,
+      "effect": {
+        "defMult": 1.15
+      }
+    },
+    "stalwart_heart": {
+      "id": "stalwart_heart",
+      "type": "passive",
+      "cd": 0,
+      "mpCost": 0,
+      "damageMult": 0,
+      "element": null,
+      "range": 0,
+      "rangeType": "circle",
+      "hitType": "area",
+      "maxTargets": null,
+      "multiHits": 1,
+      "defScaling": 0,
+      "hpScaling": 0,
+      "effect": {
+        "maxHpMult": 1.2
+      }
+    },
+    "retaliate": {
+      "id": "retaliate",
+      "type": "passive",
+      "cd": 0,
+      "mpCost": 0,
+      "damageMult": 0,
+      "element": null,
+      "range": 0,
+      "rangeType": "circle",
+      "hitType": "area",
+      "maxTargets": null,
+      "multiHits": 1,
+      "defScaling": 0,
+      "hpScaling": 0,
+      "effect": {
+        "lifestealFlat": 0.03
+      }
+    },
+    "wind_walker": {
+      "id": "wind_walker",
+      "type": "passive",
+      "cd": 0,
+      "mpCost": 0,
+      "damageMult": 0,
+      "element": null,
+      "range": 0,
+      "rangeType": "circle",
+      "hitType": "area",
+      "maxTargets": null,
+      "multiHits": 1,
+      "defScaling": 0,
+      "hpScaling": 0,
+      "effect": {
+        "speedFlat": 30
+      }
+    },
+    "hunters_focus": {
+      "id": "hunters_focus",
+      "type": "passive",
+      "cd": 0,
+      "mpCost": 0,
+      "damageMult": 0,
+      "element": null,
+      "range": 0,
+      "rangeType": "circle",
+      "hitType": "area",
+      "maxTargets": null,
+      "multiHits": 1,
+      "defScaling": 0,
+      "hpScaling": 0,
+      "effect": {
+        "critChanceFlat": 0.06
+      }
+    },
+    "spirit_link": {
+      "id": "spirit_link",
+      "type": "passive",
+      "cd": 0,
+      "mpCost": 0,
+      "damageMult": 0,
+      "element": null,
+      "range": 0,
+      "rangeType": "circle",
+      "hitType": "area",
+      "maxTargets": null,
+      "multiHits": 1,
+      "defScaling": 0,
+      "hpScaling": 0,
+      "effect": {
+        "cooldownMult": 0.9
+      }
+    },
+    "beast_bond": {
+      "id": "beast_bond",
+      "type": "passive",
+      "cd": 0,
+      "mpCost": 0,
+      "damageMult": 0,
+      "element": null,
+      "range": 0,
+      "rangeType": "circle",
+      "hitType": "area",
+      "maxTargets": null,
+      "multiHits": 1,
+      "defScaling": 0,
+      "hpScaling": 0,
+      "effect": {
+        "expMultBonus": 0.1
+      }
+    },
+    "familiar_speed": {
+      "id": "familiar_speed",
+      "type": "passive",
+      "cd": 0,
+      "mpCost": 0,
+      "damageMult": 0,
+      "element": null,
+      "range": 0,
+      "rangeType": "circle",
+      "hitType": "area",
+      "maxTargets": null,
+      "multiHits": 1,
+      "defScaling": 0,
+      "hpScaling": 0,
+      "effect": {
+        "speedFlat": 15
+      }
+    },
+    "blessed_vitality": {
+      "id": "blessed_vitality",
+      "type": "passive",
+      "cd": 0,
+      "mpCost": 0,
+      "damageMult": 0,
+      "element": null,
+      "range": 0,
+      "rangeType": "circle",
+      "hitType": "area",
+      "maxTargets": null,
+      "multiHits": 1,
+      "defScaling": 0,
+      "hpScaling": 0,
+      "effect": {
+        "healPowerMult": 1.2
+      }
+    },
+    "veteran_instinct": {
+      "id": "veteran_instinct",
+      "type": "passive",
+      "cd": 0,
+      "mpCost": 0,
+      "damageMult": 0,
+      "element": null,
+      "range": 0,
+      "rangeType": "circle",
+      "hitType": "area",
+      "maxTargets": null,
+      "multiHits": 1,
+      "defScaling": 0,
+      "hpScaling": 0,
+      "effect": {
+        "atkMult": 1.08,
+        "defMult": 1.08
+      }
+    },
+    "last_stand": {
+      "id": "last_stand",
+      "type": "passive",
+      "cd": 0,
+      "mpCost": 0,
+      "damageMult": 0,
+      "element": null,
+      "range": 0,
+      "rangeType": "circle",
+      "hitType": "area",
+      "maxTargets": null,
+      "multiHits": 1,
+      "defScaling": 0,
+      "hpScaling": 0,
+      "effect": {
+        "maxHpMult": 1.15
+      }
+    },
+    "arcane_efficiency": {
+      "id": "arcane_efficiency",
+      "type": "passive",
+      "cd": 0,
+      "mpCost": 0,
+      "damageMult": 0,
+      "element": null,
+      "range": 0,
+      "rangeType": "circle",
+      "hitType": "area",
+      "maxTargets": null,
+      "multiHits": 1,
+      "defScaling": 0,
+      "hpScaling": 0,
+      "effect": {
+        "mpCostMult": 0.85
+      }
+    },
+    "mind_over_matter": {
+      "id": "mind_over_matter",
+      "type": "passive",
+      "cd": 0,
+      "mpCost": 0,
+      "damageMult": 0,
+      "element": null,
+      "range": 0,
+      "rangeType": "circle",
+      "hitType": "area",
+      "maxTargets": null,
+      "multiHits": 1,
+      "defScaling": 0,
+      "hpScaling": 0,
+      "effect": {
+        "maxMpMult": 1.3
+      }
+    },
+    "aegis_of_faith": {
+      "id": "aegis_of_faith",
+      "type": "passive",
+      "cd": 0,
+      "mpCost": 0,
+      "damageMult": 0,
+      "element": null,
+      "range": 0,
+      "rangeType": "circle",
+      "hitType": "area",
+      "maxTargets": null,
+      "multiHits": 1,
+      "defScaling": 0,
+      "hpScaling": 0,
+      "effect": {
+        "defMult": 1.2
+      }
+    },
+    "retribution_aura": {
+      "id": "retribution_aura",
+      "type": "passive",
+      "cd": 0,
+      "mpCost": 0,
+      "damageMult": 0,
+      "element": null,
+      "range": 0,
+      "rangeType": "circle",
+      "hitType": "area",
+      "maxTargets": null,
+      "multiHits": 1,
+      "defScaling": 0,
+      "hpScaling": 0,
+      "effect": {
+        "lifestealFlat": 0.04
+      }
+    },
+    "eagle_eye": {
+      "id": "eagle_eye",
+      "type": "passive",
+      "cd": 0,
+      "mpCost": 0,
+      "damageMult": 0,
+      "element": null,
+      "range": 0,
+      "rangeType": "circle",
+      "hitType": "area",
+      "maxTargets": null,
+      "multiHits": 1,
+      "defScaling": 0,
+      "hpScaling": 0,
+      "effect": {
+        "critChanceFlat": 0.1
+      }
+    },
+    "swift_reload": {
+      "id": "swift_reload",
+      "type": "passive",
+      "cd": 0,
+      "mpCost": 0,
+      "damageMult": 0,
+      "element": null,
+      "range": 0,
+      "rangeType": "circle",
+      "hitType": "area",
+      "maxTargets": null,
+      "multiHits": 1,
+      "defScaling": 0,
+      "hpScaling": 0,
+      "effect": {
+        "cooldownMult": 0.85
+      }
+    },
+    "overlords_pact": {
+      "id": "overlords_pact",
+      "type": "passive",
+      "cd": 0,
+      "mpCost": 0,
+      "damageMult": 0,
+      "element": null,
+      "range": 0,
+      "rangeType": "circle",
+      "hitType": "area",
+      "maxTargets": null,
+      "multiHits": 1,
+      "defScaling": 0,
+      "hpScaling": 0,
+      "effect": {
+        "maxMpMult": 1.25,
+        "maxSummonsFlat": 1
+      }
+    },
+    "ancient_bond": {
+      "id": "ancient_bond",
+      "type": "passive",
+      "cd": 0,
+      "mpCost": 0,
+      "damageMult": 0,
+      "element": null,
+      "range": 0,
+      "rangeType": "circle",
+      "hitType": "area",
+      "maxTargets": null,
+      "multiHits": 1,
+      "defScaling": 0,
+      "hpScaling": 0,
+      "effect": {
+        "expMultBonus": 0.15
+      }
+    },
+    "sanctified_ground": {
+      "id": "sanctified_ground",
+      "type": "passive",
+      "cd": 0,
+      "mpCost": 0,
+      "damageMult": 0,
+      "element": null,
+      "range": 0,
+      "rangeType": "circle",
+      "hitType": "area",
+      "maxTargets": null,
+      "multiHits": 1,
+      "defScaling": 0,
+      "hpScaling": 0,
+      "effect": {
+        "healPowerMult": 1.3
+      }
+    },
+    "unwavering_faith": {
+      "id": "unwavering_faith",
+      "type": "passive",
+      "cd": 0,
+      "mpCost": 0,
+      "damageMult": 0,
+      "element": null,
+      "range": 0,
+      "rangeType": "circle",
+      "hitType": "area",
+      "maxTargets": null,
+      "multiHits": 1,
+      "defScaling": 0,
+      "hpScaling": 0,
+      "effect": {
+        "defMult": 1.15
+      }
+    },
+    "attack_buff": {
+      "id": "attack_buff",
+      "type": "active",
+      "cd": 30000,
+      "mpCost": 30,
+      "damageMult": 0,
+      "element": null,
+      "range": 300,
+      "rangeType": "circle",
+      "hitType": "area",
+      "maxTargets": null,
+      "multiHits": 1,
+      "defScaling": 0,
+      "hpScaling": 0,
+      "effect": {}
+    },
+    "defense_buff": {
+      "id": "defense_buff",
+      "type": "active",
+      "cd": 30000,
+      "mpCost": 30,
+      "damageMult": 0,
+      "element": null,
+      "range": 300,
+      "rangeType": "circle",
+      "hitType": "area",
+      "maxTargets": null,
+      "multiHits": 1,
+      "defScaling": 0,
+      "hpScaling": 0,
+      "effect": {}
+    },
+    "speed_buff": {
+      "id": "speed_buff",
+      "type": "active",
+      "cd": 30000,
+      "mpCost": 25,
+      "damageMult": 0,
+      "element": null,
+      "range": 300,
+      "rangeType": "circle",
+      "hitType": "area",
+      "maxTargets": null,
+      "multiHits": 1,
+      "defScaling": 0,
+      "hpScaling": 0,
+      "effect": {}
+    },
+    "summon_boost": {
+      "id": "summon_boost",
+      "type": "active",
+      "cd": 45000,
+      "mpCost": 50,
+      "damageMult": 0,
+      "element": null,
+      "range": 500,
+      "rangeType": "circle",
+      "hitType": "area",
+      "maxTargets": null,
+      "multiHits": 1,
+      "defScaling": 0,
+      "hpScaling": 0,
+      "effect": {}
+    },
+    "dash_slash": {
+      "id": "dash_slash",
+      "type": "active",
+      "cd": 3000,
+      "mpCost": 10,
+      "damageMult": 24,
+      "element": null,
+      "range": 220,
+      "rangeType": "line",
+      "hitType": "area",
+      "maxTargets": null,
+      "multiHits": 1,
+      "defScaling": 0,
+      "hpScaling": 0,
+      "effect": {}
+    },
+    "slash": {
+      "id": "slash",
+      "type": "active",
+      "cd": 1500,
+      "mpCost": 5,
+      "damageMult": 18,
+      "element": null,
+      "range": 85,
+      "rangeType": "circle",
+      "hitType": "single",
+      "maxTargets": null,
+      "multiHits": 1,
+      "defScaling": 0,
+      "hpScaling": 0,
+      "effect": {}
+    },
+    "whirlwind": {
+      "id": "whirlwind",
+      "type": "active",
+      "cd": 4000,
+      "mpCost": 15,
+      "damageMult": 28,
+      "element": null,
+      "range": 130,
+      "rangeType": "circle",
+      "hitType": "area",
+      "maxTargets": null,
+      "multiHits": 1,
+      "defScaling": 0,
+      "hpScaling": 0,
+      "effect": {}
+    },
+    "blade_storm": {
+      "id": "blade_storm",
+      "type": "active",
+      "cd": 5500,
+      "mpCost": 20,
+      "damageMult": 38,
+      "element": null,
+      "range": 110,
+      "rangeType": "circle",
+      "hitType": "area",
+      "maxTargets": null,
+      "multiHits": 4,
+      "defScaling": 0,
+      "hpScaling": 0,
+      "effect": {}
+    },
+    "heavy_slash": {
+      "id": "heavy_slash",
+      "type": "active",
+      "cd": 3000,
+      "mpCost": 15,
+      "damageMult": 36,
+      "element": null,
+      "range": 100,
+      "rangeType": "circle",
+      "hitType": "single",
+      "maxTargets": null,
+      "multiHits": 1,
+      "defScaling": 0,
+      "hpScaling": 0,
+      "effect": {
+        "statusEffect": "paralyze",
+        "statusChance": 0.35,
+        "statusDuration": 2500
+      }
+    },
+    "sonic_wave": {
+      "id": "sonic_wave",
+      "type": "active",
+      "cd": 2500,
+      "mpCost": 12,
+      "damageMult": 22,
+      "element": null,
+      "range": 240,
+      "rangeType": "line",
+      "hitType": "area",
+      "maxTargets": null,
+      "multiHits": 1,
+      "defScaling": 0,
+      "hpScaling": 0,
+      "effect": {}
+    },
+    "ground_smash": {
+      "id": "ground_smash",
+      "type": "active",
+      "cd": 7000,
+      "mpCost": 25,
+      "damageMult": 52,
+      "element": null,
+      "range": 170,
+      "rangeType": "circle",
+      "hitType": "area",
+      "maxTargets": null,
+      "multiHits": 1,
+      "defScaling": 0,
+      "hpScaling": 0,
+      "effect": {}
+    },
+    "blink": {
+      "id": "blink",
+      "type": "active",
+      "cd": 4000,
+      "mpCost": 15,
+      "damageMult": 0,
+      "element": null,
+      "range": 200,
+      "rangeType": "circle",
+      "hitType": "area",
+      "maxTargets": null,
+      "multiHits": 1,
+      "defScaling": 0,
+      "hpScaling": 0,
+      "effect": {}
+    },
+    "mana_shield": {
+      "id": "mana_shield",
+      "type": "active",
+      "cd": 15000,
+      "mpCost": 20,
+      "damageMult": 0,
+      "element": null,
+      "range": 0,
+      "rangeType": "circle",
+      "hitType": "area",
+      "maxTargets": null,
+      "multiHits": 1,
+      "defScaling": 0,
+      "hpScaling": 0,
+      "effect": {
+        "buffType": "mana_shield",
+        "buffValue": 0.5,
+        "buffDuration": 15000
+      }
+    },
+    "fireball": {
+      "id": "fireball",
+      "type": "active",
+      "cd": 2000,
+      "mpCost": 10,
+      "damageMult": 18,
+      "element": "fire",
+      "range": 180,
+      "rangeType": "circle",
+      "hitType": "single",
+      "maxTargets": null,
+      "multiHits": 1,
+      "defScaling": 0,
+      "hpScaling": 0,
+      "effect": {}
+    },
+    "ice_needle": {
+      "id": "ice_needle",
+      "type": "active",
+      "cd": 3500,
+      "mpCost": 15,
+      "damageMult": 24,
+      "element": "water",
+      "range": 200,
+      "rangeType": "fan",
+      "hitType": "single",
+      "maxTargets": null,
+      "multiHits": 1,
+      "defScaling": 0,
+      "hpScaling": 0,
+      "effect": {
+        "statusEffect": "freeze",
+        "statusChance": 0.35,
+        "statusDuration": 3000
+      }
+    },
+    "big_fireball": {
+      "id": "big_fireball",
+      "type": "active",
+      "cd": 4500,
+      "mpCost": 25,
+      "damageMult": 35,
+      "element": "fire",
+      "range": 230,
+      "rangeType": "circle",
+      "hitType": "area",
+      "maxTargets": null,
+      "multiHits": 1,
+      "defScaling": 0,
+      "hpScaling": 0,
+      "effect": {}
+    },
+    "dark_nova": {
+      "id": "dark_nova",
+      "type": "active",
+      "cd": 6000,
+      "mpCost": 30,
+      "damageMult": 38,
+      "element": "dark",
+      "range": 210,
+      "rangeType": "circle",
+      "hitType": "area",
+      "maxTargets": null,
+      "multiHits": 1,
+      "defScaling": 0,
+      "hpScaling": 0,
+      "effect": {
+        "statusEffect": "poison",
+        "statusChance": 0.5,
+        "statusDuration": 5000,
+        "poisonAtkRatio": 0.15
+      }
+    },
+    "thunder_storm": {
+      "id": "thunder_storm",
+      "type": "active",
+      "cd": 9000,
+      "mpCost": 40,
+      "damageMult": 48,
+      "element": "thunder",
+      "range": 190,
+      "rangeType": "circle",
+      "hitType": "area",
+      "maxTargets": null,
+      "multiHits": 1,
+      "defScaling": 0,
+      "hpScaling": 0,
+      "effect": {
+        "statusEffect": "paralyze",
+        "statusChance": 0.4,
+        "statusDuration": 2000
+      }
+    },
+    "meteor_swarm": {
+      "id": "meteor_swarm",
+      "type": "active",
+      "cd": 15000,
+      "mpCost": 60,
+      "damageMult": 65,
+      "element": "fire",
+      "range": 290,
+      "rangeType": "circle",
+      "hitType": "area",
+      "maxTargets": null,
+      "multiHits": 1,
+      "defScaling": 0,
+      "hpScaling": 0,
+      "effect": {}
+    },
+    "guard": {
+      "id": "guard",
+      "type": "active",
+      "cd": 6000,
+      "mpCost": 5,
+      "damageMult": 0,
+      "element": null,
+      "range": 0,
+      "rangeType": "circle",
+      "hitType": "area",
+      "maxTargets": null,
+      "multiHits": 1,
+      "defScaling": 0,
+      "hpScaling": 0,
+      "effect": {
+        "buffType": "damage_cut_buff",
+        "buffValue": 0.7,
+        "buffDuration": 5000
+      }
+    },
+    "war_cry": {
+      "id": "war_cry",
+      "type": "active",
+      "cd": 9000,
+      "mpCost": 12,
+      "damageMult": 0,
+      "element": null,
+      "range": 350,
+      "rangeType": "circle",
+      "hitType": "area",
+      "maxTargets": null,
+      "multiHits": 1,
+      "defScaling": 0,
+      "hpScaling": 0,
+      "effect": {
+        "taunt": true,
+        "tauntDuration": 8000,
+        "pullEnemies": true,
+        "buffType": "defense_buff",
+        "buffValueMult": 0.5,
+        "buffDuration": 8000
+      }
+    },
+    "iron_defense": {
+      "id": "iron_defense",
+      "type": "active",
+      "cd": 15000,
+      "mpCost": 20,
+      "damageMult": 0,
+      "element": null,
+      "range": 0,
+      "rangeType": "circle",
+      "hitType": "area",
+      "maxTargets": null,
+      "multiHits": 1,
+      "defScaling": 0,
+      "hpScaling": 0,
+      "effect": {
+        "buffType": "damage_cut_buff",
+        "buffValue": 0.5,
+        "buffDuration": 10000,
+        "extraBuff": {
+          "type": "defense_buff",
+          "mult": 1,
+          "duration": 10000
+        }
+      }
+    },
+    "shield_bash": {
+      "id": "shield_bash",
+      "type": "active",
+      "cd": 4500,
+      "mpCost": 15,
+      "damageMult": 25,
+      "element": null,
+      "range": 100,
+      "rangeType": "circle",
+      "hitType": "single",
+      "maxTargets": null,
+      "multiHits": 1,
+      "defScaling": 3.5,
+      "hpScaling": 0,
+      "effect": {
+        "statusEffect": "paralyze",
+        "statusChance": 0.8,
+        "statusDuration": 2000
+      }
+    },
+    "spike_guard": {
+      "id": "spike_guard",
+      "type": "active",
+      "cd": 8000,
+      "mpCost": 18,
+      "damageMult": 30,
+      "element": null,
+      "range": 120,
+      "rangeType": "circle",
+      "hitType": "area",
+      "maxTargets": null,
+      "multiHits": 1,
+      "defScaling": 0,
+      "hpScaling": 0,
+      "effect": {
+        "buffType": "spike_guard",
+        "buffValue": 1.2,
+        "buffDuration": 8000
+      }
+    },
+    "backstep_shot": {
+      "id": "backstep_shot",
+      "type": "active",
+      "cd": 3500,
+      "mpCost": 10,
+      "damageMult": 20,
+      "element": null,
+      "range": 220,
+      "rangeType": "line",
+      "hitType": "area",
+      "maxTargets": null,
+      "multiHits": 1,
+      "defScaling": 0,
+      "hpScaling": 0,
+      "effect": {}
+    },
+    "smoke_bomb": {
+      "id": "smoke_bomb",
+      "type": "active",
+      "cd": 12000,
+      "mpCost": 15,
+      "damageMult": 0,
+      "element": null,
+      "range": 200,
+      "rangeType": "circle",
+      "hitType": "area",
+      "maxTargets": null,
+      "multiHits": 1,
+      "defScaling": 0,
+      "hpScaling": 0,
+      "effect": {
+        "smoke": true,
+        "buffType": "evasion_buff",
+        "buffValue": 0.3,
+        "buffDuration": 8000,
+        "moveSpeedBuff": 50,
+        "smokeEnemyMissChance": 0.5
+      }
+    },
+    "rapid_fire": {
+      "id": "rapid_fire",
+      "type": "active",
+      "cd": 2000,
+      "mpCost": 12,
+      "damageMult": 18,
+      "element": null,
+      "range": 260,
+      "rangeType": "circle",
+      "hitType": "single",
+      "maxTargets": null,
+      "multiHits": 1,
+      "defScaling": 0,
+      "hpScaling": 0,
+      "effect": {}
+    },
+    "arrow_rain": {
+      "id": "arrow_rain",
+      "type": "active",
+      "cd": 5000,
+      "mpCost": 20,
+      "damageMult": 32,
+      "element": null,
+      "range": 320,
+      "rangeType": "circle",
+      "hitType": "area",
+      "maxTargets": null,
+      "multiHits": 1,
+      "defScaling": 0,
+      "hpScaling": 0,
+      "effect": {}
+    },
+    "piercing_shot": {
+      "id": "piercing_shot",
+      "type": "active",
+      "cd": 3000,
+      "mpCost": 15,
+      "damageMult": 34,
+      "element": null,
+      "range": 280,
+      "rangeType": "line",
+      "hitType": "area",
+      "maxTargets": null,
+      "multiHits": 1,
+      "defScaling": 0,
+      "hpScaling": 0,
+      "effect": {
+        "statusEffect": "paralyze",
+        "statusChance": 0.3,
+        "statusDuration": 2000
+      }
+    },
+    "multi_shot": {
+      "id": "multi_shot",
+      "type": "active",
+      "cd": 4000,
+      "mpCost": 18,
+      "damageMult": 25,
+      "element": null,
+      "range": 220,
+      "rangeType": "fan",
+      "hitType": "area",
+      "maxTargets": 4,
+      "multiHits": 1,
+      "defScaling": 0,
+      "hpScaling": 0,
+      "effect": {}
+    },
+    "explosive_arrow": {
+      "id": "explosive_arrow",
+      "type": "active",
+      "cd": 7500,
+      "mpCost": 25,
+      "damageMult": 45,
+      "element": "fire",
+      "range": 250,
+      "rangeType": "circle",
+      "hitType": "area",
+      "maxTargets": null,
+      "multiHits": 1,
+      "defScaling": 0,
+      "hpScaling": 0,
+      "effect": {}
+    },
+    "summon": {
+      "id": "summon",
+      "type": "active",
+      "cd": 15000,
+      "mpCost": 20,
+      "damageMult": 0,
+      "element": null,
+      "range": 0,
+      "rangeType": "circle",
+      "hitType": "area",
+      "maxTargets": null,
+      "multiHits": 1,
+      "defScaling": 0,
+      "hpScaling": 0,
+      "effect": {}
+    },
+    "mega_summon": {
+      "id": "mega_summon",
+      "type": "active",
+      "cd": 30000,
+      "mpCost": 50,
+      "damageMult": 0,
+      "element": null,
+      "range": 0,
+      "rangeType": "circle",
+      "hitType": "area",
+      "maxTargets": null,
+      "multiHits": 1,
+      "defScaling": 0,
+      "hpScaling": 0,
+      "effect": {}
+    },
+    "command_attack": {
+      "id": "command_attack",
+      "type": "active",
+      "cd": 10000,
+      "mpCost": 30,
+      "damageMult": 0,
+      "element": null,
+      "range": 0,
+      "rangeType": "circle",
+      "hitType": "area",
+      "maxTargets": null,
+      "multiHits": 1,
+      "defScaling": 0,
+      "hpScaling": 0,
+      "effect": {}
+    },
+    "spirit_bolt": {
+      "id": "spirit_bolt",
+      "type": "active",
+      "cd": 3000,
+      "mpCost": 12,
+      "damageMult": 18,
+      "element": null,
+      "range": 170,
+      "rangeType": "circle",
+      "hitType": "area",
+      "maxTargets": null,
+      "multiHits": 1,
+      "defScaling": 0,
+      "hpScaling": 0,
+      "effect": {}
+    },
+    "heal": {
+      "id": "heal",
+      "type": "active",
+      "cd": 3500,
+      "mpCost": 15,
+      "damageMult": 0,
+      "element": null,
+      "range": 300,
+      "rangeType": "circle",
+      "hitType": "area",
+      "maxTargets": null,
+      "multiHits": 1,
+      "defScaling": 0,
+      "hpScaling": 0,
+      "effect": {
+        "healPower": 120
+      }
+    },
+    "blessing": {
+      "id": "blessing",
+      "type": "active",
+      "cd": 20000,
+      "mpCost": 30,
+      "damageMult": 0,
+      "element": null,
+      "range": 350,
+      "rangeType": "circle",
+      "hitType": "area",
+      "maxTargets": null,
+      "multiHits": 1,
+      "defScaling": 0,
+      "hpScaling": 0,
+      "effect": {
+        "buffType": "attack_buff",
+        "buffValueMult": 0.3,
+        "buffDuration": 20000,
+        "extraBuff": {
+          "type": "defense_buff",
+          "mult": 0.3,
+          "duration": 20000
+        }
+      }
+    },
+    "holy_arrow": {
+      "id": "holy_arrow",
+      "type": "active",
+      "cd": 2000,
+      "mpCost": 8,
+      "damageMult": 24,
+      "element": "light",
+      "range": 270,
+      "rangeType": "line",
+      "hitType": "single",
+      "maxTargets": null,
+      "multiHits": 1,
+      "defScaling": 0,
+      "hpScaling": 0,
+      "effect": {
+        "vsUndead": 1.5
+      }
+    },
+    "judgment_light": {
+      "id": "judgment_light",
+      "type": "active",
+      "cd": 6000,
+      "mpCost": 25,
+      "damageMult": 38,
+      "element": "light",
+      "range": 220,
+      "rangeType": "circle",
+      "hitType": "area",
+      "maxTargets": null,
+      "multiHits": 1,
+      "defScaling": 0,
+      "hpScaling": 0,
+      "effect": {
+        "vsUndead": 2
+      }
+    },
+    "sanctuary": {
+      "id": "sanctuary",
+      "type": "active",
+      "cd": 15000,
+      "mpCost": 35,
+      "damageMult": 0,
+      "element": null,
+      "range": 250,
+      "rangeType": "circle",
+      "hitType": "area",
+      "maxTargets": null,
+      "multiHits": 1,
+      "defScaling": 0,
+      "hpScaling": 0,
+      "effect": {
+        "healPerSec": 15,
+        "healDuration": 10000,
+        "buffType": "damage_cut_buff",
+        "buffValue": 0.3,
+        "buffDuration": 10000,
+        "zone": {
+          "duration": 10000
+        }
+      }
+    },
+    "purifying_ward": {
+      "id": "purifying_ward",
+      "type": "active",
+      "cd": 45000,
+      "mpCost": 45,
+      "damageMult": 0,
+      "element": null,
+      "range": 200,
+      "rangeType": "circle",
+      "hitType": "area",
+      "maxTargets": null,
+      "multiHits": 1,
+      "defScaling": 0,
+      "hpScaling": 0,
+      "effect": {
+        "buffType": "status_immunity_buff",
+        "buffValue": 1,
+        "buffDuration": 12000,
+        "zone": {
+          "duration": 12000
+        }
+      }
+    },
+    "hammer_strike": {
+      "id": "hammer_strike",
+      "type": "active",
+      "cd": 3500,
+      "mpCost": 12,
+      "damageMult": 14,
+      "element": null,
+      "range": 100,
+      "rangeType": "circle",
+      "hitType": "area",
+      "maxTargets": null,
+      "multiHits": 1,
+      "defScaling": 0,
+      "hpScaling": 0,
+      "effect": {
+        "paralyzeChance": 0.35,
+        "paralyzeMs": 1800
+      }
+    },
+    "crafting_mastery": {
+      "id": "crafting_mastery",
+      "type": "passive",
+      "cd": 0,
+      "mpCost": 0,
+      "damageMult": 0,
+      "element": null,
+      "range": 0,
+      "rangeType": "circle",
+      "hitType": "area",
+      "maxTargets": null,
+      "multiHits": 1,
+      "defScaling": 0,
+      "hpScaling": 0,
+      "effect": {
+        "atkMult": 1.03,
+        "defMult": 1.03
+      }
+    },
+    "armor_reinforce": {
+      "id": "armor_reinforce",
+      "type": "active",
+      "cd": 20000,
+      "mpCost": 30,
+      "damageMult": 0,
+      "element": null,
+      "range": 200,
+      "rangeType": "circle",
+      "hitType": "area",
+      "maxTargets": null,
+      "multiHits": 1,
+      "defScaling": 0,
+      "hpScaling": 0,
+      "effect": {
+        "buffType": "defense_buff",
+        "buffMult": 0.2,
+        "buffDuration": 15000
+      }
+    },
+    "metal_temper": {
+      "id": "metal_temper",
+      "type": "passive",
+      "cd": 0,
+      "mpCost": 0,
+      "damageMult": 0,
+      "element": null,
+      "range": 0,
+      "rangeType": "circle",
+      "hitType": "area",
+      "maxTargets": null,
+      "multiHits": 1,
+      "defScaling": 0,
+      "hpScaling": 0,
+      "effect": {
+        "atkMult": 1.04,
+        "critChanceFlat": 0.03
+      }
+    },
+    "explosive_flask": {
+      "id": "explosive_flask",
+      "type": "active",
+      "cd": 6000,
+      "mpCost": 28,
+      "damageMult": 22,
+      "element": "fire",
+      "range": 220,
+      "rangeType": "circle",
+      "hitType": "area",
+      "maxTargets": null,
+      "multiHits": 1,
+      "defScaling": 0,
+      "hpScaling": 0,
+      "effect": {
+        "burnChance": 0.5,
+        "burnMs": 4000
+      }
+    },
+    "artisan_aura": {
+      "id": "artisan_aura",
+      "type": "passive",
+      "cd": 0,
+      "mpCost": 0,
+      "damageMult": 0,
+      "element": null,
+      "range": 0,
+      "rangeType": "circle",
+      "hitType": "area",
+      "maxTargets": null,
+      "multiHits": 1,
+      "defScaling": 0,
+      "hpScaling": 0,
+      "effect": {
+        "maxHpMult": 1.05,
+        "cooldownMult": 0.95
+      }
+    },
+    "overclock_forge": {
+      "id": "overclock_forge",
+      "type": "active",
+      "cd": 25000,
+      "mpCost": 45,
+      "damageMult": 0,
+      "element": null,
+      "range": 0,
+      "rangeType": "circle",
+      "hitType": "area",
+      "maxTargets": null,
+      "multiHits": 1,
+      "defScaling": 0,
+      "hpScaling": 0,
+      "effect": {
+        "buffType": "speed_buff",
+        "buffMult": 0.35,
+        "buffDuration": 12000
+      }
+    },
+    "grand_slam": {
+      "id": "grand_slam",
+      "type": "active",
+      "cd": 8000,
+      "mpCost": 40,
+      "damageMult": 45,
+      "element": null,
+      "range": 160,
+      "rangeType": "circle",
+      "hitType": "area",
+      "maxTargets": null,
+      "multiHits": 1,
+      "defScaling": 0,
+      "hpScaling": 0,
+      "effect": {}
+    },
+    "master_refine": {
+      "id": "master_refine",
+      "type": "passive",
+      "cd": 0,
+      "mpCost": 0,
+      "damageMult": 0,
+      "element": null,
+      "range": 0,
+      "rangeType": "circle",
+      "hitType": "area",
+      "maxTargets": null,
+      "multiHits": 1,
+      "defScaling": 0,
+      "hpScaling": 0,
+      "effect": {
+        "atkMult": 1.05,
+        "defMult": 1.05,
+        "maxHpMult": 1.05
+      }
+    },
+    "acid_spray": {
+      "id": "acid_spray",
+      "type": "active",
+      "cd": 7000,
+      "mpCost": 35,
+      "damageMult": 32,
+      "element": "water",
+      "range": 240,
+      "rangeType": "line",
+      "hitType": "area",
+      "maxTargets": null,
+      "multiHits": 1,
+      "defScaling": 0,
+      "hpScaling": 0,
+      "effect": {}
+    },
+    "philosopher_stone": {
+      "id": "philosopher_stone",
+      "type": "passive",
+      "cd": 0,
+      "mpCost": 0,
+      "damageMult": 0,
+      "element": null,
+      "range": 0,
+      "rangeType": "circle",
+      "hitType": "area",
+      "maxTargets": null,
+      "multiHits": 1,
+      "defScaling": 0,
+      "hpScaling": 0,
+      "effect": {
+        "maxMpMult": 1.06,
+        "lifestealFlat": 0.02,
+        "expMultBonus": 0.05
+      }
+    },
+    "rune_shield": {
+      "id": "rune_shield",
+      "type": "active",
+      "cd": 22000,
+      "mpCost": 50,
+      "damageMult": 0,
+      "element": null,
+      "range": 250,
+      "rangeType": "circle",
+      "hitType": "area",
+      "maxTargets": null,
+      "multiHits": 1,
+      "defScaling": 0,
+      "hpScaling": 0,
+      "effect": {
+        "buffType": "defense_buff",
+        "buffMult": 0.25,
+        "buffDuration": 15000
+      }
+    },
+    "enchanted_weapon": {
+      "id": "enchanted_weapon",
+      "type": "passive",
+      "cd": 0,
+      "mpCost": 0,
+      "damageMult": 0,
+      "element": null,
+      "range": 0,
+      "rangeType": "circle",
+      "hitType": "area",
+      "maxTargets": null,
+      "multiHits": 1,
+      "defScaling": 0,
+      "hpScaling": 0,
+      "effect": {
+        "critChanceFlat": 0.04,
+        "cooldownMult": 0.95,
+        "atkMult": 1.05
+      }
+    },
+    "judgment_cut": {
+      "id": "judgment_cut",
+      "type": "active",
+      "cd": 4000,
+      "mpCost": 40,
+      "damageMult": 65,
+      "element": null,
+      "range": 250,
+      "rangeType": "line",
+      "hitType": "single",
+      "maxTargets": null,
+      "multiHits": 1,
+      "defScaling": 0,
+      "hpScaling": 0,
+      "effect": {}
+    },
+    "guardian_slash": {
+      "id": "guardian_slash",
+      "type": "active",
+      "cd": 5000,
+      "mpCost": 30,
+      "damageMult": 48,
+      "element": null,
+      "range": 150,
+      "rangeType": "circle",
+      "hitType": "area",
+      "maxTargets": null,
+      "multiHits": 1,
+      "defScaling": 0,
+      "hpScaling": 0,
+      "effect": {}
+    },
+    "abyss_storm": {
+      "id": "abyss_storm",
+      "type": "active",
+      "cd": 15000,
+      "mpCost": 100,
+      "damageMult": 80,
+      "element": "dark",
+      "range": 350,
+      "rangeType": "circle",
+      "hitType": "area",
+      "maxTargets": null,
+      "multiHits": 1,
+      "defScaling": 0,
+      "hpScaling": 0,
+      "effect": {}
+    },
+    "chain_lightning": {
+      "id": "chain_lightning",
+      "type": "active",
+      "cd": 6000,
+      "mpCost": 45,
+      "damageMult": 52,
+      "element": "thunder",
+      "range": 220,
+      "rangeType": "fan",
+      "hitType": "area",
+      "maxTargets": 4,
+      "multiHits": 1,
+      "defScaling": 0,
+      "hpScaling": 0,
+      "effect": {}
+    },
+    "holy_sanctuary": {
+      "id": "holy_sanctuary",
+      "type": "active",
+      "cd": 18000,
+      "mpCost": 80,
+      "damageMult": 45,
+      "element": "light",
+      "range": 300,
+      "rangeType": "circle",
+      "hitType": "area",
+      "maxTargets": null,
+      "multiHits": 1,
+      "defScaling": 2.5,
+      "hpScaling": 0,
+      "effect": {}
+    },
+    "smite": {
+      "id": "smite",
+      "type": "active",
+      "cd": 5000,
+      "mpCost": 35,
+      "damageMult": 50,
+      "element": "light",
+      "range": 150,
+      "rangeType": "circle",
+      "hitType": "single",
+      "maxTargets": null,
+      "multiHits": 1,
+      "defScaling": 4,
+      "hpScaling": 0,
+      "effect": {
+        "vsUndead": 1.5
+      }
+    },
+    "death_rain": {
+      "id": "death_rain",
+      "type": "active",
+      "cd": 5000,
+      "mpCost": 45,
+      "damageMult": 55,
+      "element": null,
+      "range": 400,
+      "rangeType": "circle",
+      "hitType": "area",
+      "maxTargets": null,
+      "multiHits": 1,
+      "defScaling": 0,
+      "hpScaling": 0,
+      "effect": {}
+    },
+    "headshot": {
+      "id": "headshot",
+      "type": "active",
+      "cd": 4000,
+      "mpCost": 30,
+      "damageMult": 60,
+      "element": null,
+      "range": 320,
+      "rangeType": "line",
+      "hitType": "single",
+      "maxTargets": null,
+      "multiHits": 1,
+      "defScaling": 0,
+      "hpScaling": 0,
+      "effect": {}
+    },
+    "exorcism": {
+      "id": "exorcism",
+      "type": "active",
+      "cd": 8000,
+      "mpCost": 60,
+      "damageMult": 62,
+      "element": "light",
+      "range": 300,
+      "rangeType": "line",
+      "hitType": "single",
+      "maxTargets": null,
+      "multiHits": 1,
+      "defScaling": 0,
+      "hpScaling": 0,
+      "effect": {
+        "vsUndead": 2
+      }
+    },
+    "divine_judgment": {
+      "id": "divine_judgment",
+      "type": "active",
+      "cd": 9000,
+      "mpCost": 65,
+      "damageMult": 68,
+      "element": "light",
+      "range": 280,
+      "rangeType": "line",
+      "hitType": "single",
+      "maxTargets": null,
+      "multiHits": 1,
+      "defScaling": 0,
+      "hpScaling": 0,
+      "effect": {
+        "vsUndead": 1.5
+      }
+    },
+    "demon_lord_summon": {
+      "id": "demon_lord_summon",
+      "type": "active",
+      "cd": 30000,
+      "mpCost": 150,
+      "damageMult": 0,
+      "element": null,
+      "range": 0,
+      "rangeType": "circle",
+      "hitType": "area",
+      "maxTargets": null,
+      "multiHits": 1,
+      "defScaling": 0,
+      "hpScaling": 0,
+      "effect": {}
+    },
+    "arcane_barrage": {
+      "id": "arcane_barrage",
+      "type": "active",
+      "cd": 7000,
+      "mpCost": 55,
+      "damageMult": 55,
+      "element": null,
+      "range": 230,
+      "rangeType": "circle",
+      "hitType": "area",
+      "maxTargets": null,
+      "multiHits": 1,
+      "defScaling": 0,
+      "hpScaling": 0,
+      "effect": {}
+    },
+    "rampage_slash": {
+      "id": "rampage_slash",
+      "type": "active",
+      "cd": 4500,
+      "mpCost": 35,
+      "damageMult": 54,
+      "element": null,
+      "range": 200,
+      "rangeType": "fan",
+      "hitType": "area",
+      "maxTargets": 5,
+      "multiHits": 1,
+      "defScaling": 0,
+      "hpScaling": 0,
+      "effect": {}
+    },
+    "blood_frenzy": {
+      "id": "blood_frenzy",
+      "type": "active",
+      "cd": 8000,
+      "mpCost": 50,
+      "damageMult": 68,
+      "element": null,
+      "range": 180,
+      "rangeType": "circle",
+      "hitType": "area",
+      "maxTargets": null,
+      "multiHits": 1,
+      "defScaling": 0,
+      "hpScaling": 0,
+      "effect": {}
+    },
+    "bloodlust": {
+      "id": "bloodlust",
+      "type": "passive",
+      "cd": 0,
+      "mpCost": 0,
+      "damageMult": 0,
+      "element": null,
+      "range": 0,
+      "rangeType": "circle",
+      "hitType": "area",
+      "maxTargets": null,
+      "multiHits": 1,
+      "defScaling": 0,
+      "hpScaling": 0,
+      "effect": {
+        "lifestealFlat": 0.06,
+        "atkMult": 1.08
+      }
+    },
+    "berserk_heart": {
+      "id": "berserk_heart",
+      "type": "passive",
+      "cd": 0,
+      "mpCost": 0,
+      "damageMult": 0,
+      "element": null,
+      "range": 0,
+      "rangeType": "circle",
+      "hitType": "area",
+      "maxTargets": null,
+      "multiHits": 1,
+      "defScaling": 0,
+      "hpScaling": 0,
+      "effect": {
+        "atkMult": 1.15,
+        "defMult": 0.95
+      }
+    },
+    "iai_slash": {
+      "id": "iai_slash",
+      "type": "active",
+      "cd": 3500,
+      "mpCost": 30,
+      "damageMult": 60,
+      "element": null,
+      "range": 280,
+      "rangeType": "line",
+      "hitType": "area",
+      "maxTargets": null,
+      "multiHits": 1,
+      "defScaling": 0,
+      "hpScaling": 0,
+      "effect": {}
+    },
+    "moonlit_blade": {
+      "id": "moonlit_blade",
+      "type": "active",
+      "cd": 7000,
+      "mpCost": 40,
+      "damageMult": 48,
+      "element": "wind",
+      "range": 220,
+      "rangeType": "fan",
+      "hitType": "area",
+      "maxTargets": 5,
+      "multiHits": 1,
+      "defScaling": 0,
+      "hpScaling": 0,
+      "effect": {}
+    },
+    "bushido": {
+      "id": "bushido",
+      "type": "passive",
+      "cd": 0,
+      "mpCost": 0,
+      "damageMult": 0,
+      "element": null,
+      "range": 0,
+      "rangeType": "circle",
+      "hitType": "area",
+      "maxTargets": null,
+      "multiHits": 1,
+      "defScaling": 0,
+      "hpScaling": 0,
+      "effect": {
+        "critChanceFlat": 0.1,
+        "atkMult": 1.06
+      }
+    },
+    "zanshin": {
+      "id": "zanshin",
+      "type": "passive",
+      "cd": 0,
+      "mpCost": 0,
+      "damageMult": 0,
+      "element": null,
+      "range": 0,
+      "rangeType": "circle",
+      "hitType": "area",
+      "maxTargets": null,
+      "multiHits": 1,
+      "defScaling": 0,
+      "hpScaling": 0,
+      "effect": {
+        "cooldownMult": 0.88,
+        "dodgeChanceFlat": 0.04
+      }
+    },
+    "dragon_thrust": {
+      "id": "dragon_thrust",
+      "type": "active",
+      "cd": 4500,
+      "mpCost": 40,
+      "damageMult": 61,
+      "element": "fire",
+      "range": 320,
+      "rangeType": "line",
+      "hitType": "area",
+      "maxTargets": null,
+      "multiHits": 1,
+      "defScaling": 0,
+      "hpScaling": 0,
+      "effect": {}
+    },
+    "dragon_breath": {
+      "id": "dragon_breath",
+      "type": "active",
+      "cd": 9000,
+      "mpCost": 60,
+      "damageMult": 71,
+      "element": "fire",
+      "range": 280,
+      "rangeType": "fan",
+      "hitType": "area",
+      "maxTargets": 6,
+      "multiHits": 1,
+      "defScaling": 0,
+      "hpScaling": 0,
+      "effect": {}
+    },
+    "dragon_scale": {
+      "id": "dragon_scale",
+      "type": "passive",
+      "cd": 0,
+      "mpCost": 0,
+      "damageMult": 0,
+      "element": null,
+      "range": 0,
+      "rangeType": "circle",
+      "hitType": "area",
+      "maxTargets": null,
+      "multiHits": 1,
+      "defScaling": 0,
+      "hpScaling": 0,
+      "effect": {
+        "defMult": 1.15,
+        "maxHpMult": 1.1
+      }
+    },
+    "dragon_soul": {
+      "id": "dragon_soul",
+      "type": "passive",
+      "cd": 0,
+      "mpCost": 0,
+      "damageMult": 0,
+      "element": null,
+      "range": 0,
+      "rangeType": "circle",
+      "hitType": "area",
+      "maxTargets": null,
+      "multiHits": 1,
+      "defScaling": 0,
+      "hpScaling": 0,
+      "effect": {
+        "atkMult": 1.12,
+        "lifestealFlat": 0.03
+      }
+    },
+    "flame_lance": {
+      "id": "flame_lance",
+      "type": "active",
+      "cd": 4500,
+      "mpCost": 40,
+      "damageMult": 51,
+      "element": "fire",
+      "range": 280,
+      "rangeType": "line",
+      "hitType": "area",
+      "maxTargets": null,
+      "multiHits": 1,
+      "defScaling": 0,
+      "hpScaling": 0,
+      "effect": {}
+    },
+    "tempest_burst": {
+      "id": "tempest_burst",
+      "type": "active",
+      "cd": 11000,
+      "mpCost": 80,
+      "damageMult": 71,
+      "element": "wind",
+      "range": 300,
+      "rangeType": "circle",
+      "hitType": "area",
+      "maxTargets": null,
+      "multiHits": 1,
+      "defScaling": 0,
+      "hpScaling": 0,
+      "effect": {}
+    },
+    "elemental_mastery": {
+      "id": "elemental_mastery",
+      "type": "passive",
+      "cd": 0,
+      "mpCost": 0,
+      "damageMult": 0,
+      "element": null,
+      "range": 0,
+      "rangeType": "circle",
+      "hitType": "area",
+      "maxTargets": null,
+      "multiHits": 1,
+      "defScaling": 0,
+      "hpScaling": 0,
+      "effect": {
+        "atkMult": 1.1,
+        "mpCostMult": 0.92
+      }
+    },
+    "prismatic_focus": {
+      "id": "prismatic_focus",
+      "type": "passive",
+      "cd": 0,
+      "mpCost": 0,
+      "damageMult": 0,
+      "element": null,
+      "range": 0,
+      "rangeType": "circle",
+      "hitType": "area",
+      "maxTargets": null,
+      "multiHits": 1,
+      "defScaling": 0,
+      "hpScaling": 0,
+      "effect": {
+        "cooldownMult": 0.9,
+        "critChanceFlat": 0.04
+      }
+    },
+    "curse_bolt": {
+      "id": "curse_bolt",
+      "type": "active",
+      "cd": 4000,
+      "mpCost": 35,
+      "damageMult": 48,
+      "element": "dark",
+      "range": 260,
+      "rangeType": "line",
+      "hitType": "area",
+      "maxTargets": null,
+      "multiHits": 1,
+      "defScaling": 0,
+      "hpScaling": 0,
+      "effect": {}
+    },
+    "soul_drain": {
+      "id": "soul_drain",
+      "type": "active",
+      "cd": 8000,
+      "mpCost": 55,
+      "damageMult": 51,
+      "element": "dark",
+      "range": 200,
+      "rangeType": "circle",
+      "hitType": "area",
+      "maxTargets": 4,
+      "multiHits": 1,
+      "defScaling": 0,
+      "hpScaling": 0,
+      "effect": {}
+    },
+    "dark_pact": {
+      "id": "dark_pact",
+      "type": "passive",
+      "cd": 0,
+      "mpCost": 0,
+      "damageMult": 0,
+      "element": null,
+      "range": 0,
+      "rangeType": "circle",
+      "hitType": "area",
+      "maxTargets": null,
+      "multiHits": 1,
+      "defScaling": 0,
+      "hpScaling": 0,
+      "effect": {
+        "atkMult": 1.12,
+        "lifestealFlat": 0.03
+      }
+    },
+    "forbidden_knowledge": {
+      "id": "forbidden_knowledge",
+      "type": "passive",
+      "cd": 0,
+      "mpCost": 0,
+      "damageMult": 0,
+      "element": null,
+      "range": 0,
+      "rangeType": "circle",
+      "hitType": "area",
+      "maxTargets": null,
+      "multiHits": 1,
+      "defScaling": 0,
+      "hpScaling": 0,
+      "effect": {
+        "maxMpMult": 1.2,
+        "mpCostMult": 0.92
+      }
+    },
+    "thunder_judgment": {
+      "id": "thunder_judgment",
+      "type": "active",
+      "cd": 6000,
+      "mpCost": 50,
+      "damageMult": 58,
+      "element": "thunder",
+      "range": 300,
+      "rangeType": "line",
+      "hitType": "area",
+      "maxTargets": null,
+      "multiHits": 1,
+      "defScaling": 0,
+      "hpScaling": 0,
+      "effect": {}
+    },
+    "arcane_ward": {
+      "id": "arcane_ward",
+      "type": "active",
+      "cd": 25000,
+      "mpCost": 70,
+      "damageMult": 0,
+      "element": null,
+      "range": 320,
+      "rangeType": "circle",
+      "hitType": "area",
+      "maxTargets": null,
+      "multiHits": 1,
+      "defScaling": 0,
+      "hpScaling": 0,
+      "effect": {
+        "buffType": "defense_buff",
+        "buffMult": 0.6,
+        "buffDuration": 18000
+      }
+    },
+    "sages_wisdom": {
+      "id": "sages_wisdom",
+      "type": "passive",
+      "cd": 0,
+      "mpCost": 0,
+      "damageMult": 0,
+      "element": null,
+      "range": 0,
+      "rangeType": "circle",
+      "hitType": "area",
+      "maxTargets": null,
+      "multiHits": 1,
+      "defScaling": 0,
+      "hpScaling": 0,
+      "effect": {
+        "maxMpMult": 1.25,
+        "expMultBonus": 0.05
+      }
+    },
+    "mana_flow": {
+      "id": "mana_flow",
+      "type": "passive",
+      "cd": 0,
+      "mpCost": 0,
+      "damageMult": 0,
+      "element": null,
+      "range": 0,
+      "rangeType": "circle",
+      "hitType": "area",
+      "maxTargets": null,
+      "multiHits": 1,
+      "defScaling": 0,
+      "hpScaling": 0,
+      "effect": {
+        "mpCostMult": 0.8
+      }
+    },
+    "bulwark_bash": {
+      "id": "bulwark_bash",
+      "type": "active",
+      "cd": 6000,
+      "mpCost": 30,
+      "damageMult": 58,
+      "element": "earth",
+      "range": 220,
+      "rangeType": "circle",
+      "hitType": "area",
+      "maxTargets": null,
+      "multiHits": 1,
+      "defScaling": 4.5,
+      "hpScaling": 0,
+      "effect": {
+        "pullEnemies": true
+      }
+    },
+    "fortress_aura": {
+      "id": "fortress_aura",
+      "type": "active",
+      "cd": 30000,
+      "mpCost": 80,
+      "damageMult": 0,
+      "element": null,
+      "range": 350,
+      "rangeType": "circle",
+      "hitType": "area",
+      "maxTargets": null,
+      "multiHits": 1,
+      "defScaling": 0,
+      "hpScaling": 0,
+      "effect": {
+        "buffType": "defense_buff",
+        "buffMult": 0.8,
+        "buffDuration": 20000
+      }
+    },
+    "ironwall": {
+      "id": "ironwall",
+      "type": "passive",
+      "cd": 0,
+      "mpCost": 0,
+      "damageMult": 0,
+      "element": null,
+      "range": 0,
+      "rangeType": "circle",
+      "hitType": "area",
+      "maxTargets": null,
+      "multiHits": 1,
+      "defScaling": 0,
+      "hpScaling": 0,
+      "effect": {
+        "defMult": 1.2
+      }
+    },
+    "vital_bastion": {
+      "id": "vital_bastion",
+      "type": "passive",
+      "cd": 0,
+      "mpCost": 0,
+      "damageMult": 0,
+      "element": null,
+      "range": 0,
+      "rangeType": "circle",
+      "hitType": "area",
+      "maxTargets": null,
+      "multiHits": 1,
+      "defScaling": 0,
+      "hpScaling": 0,
+      "effect": {
+        "maxHpMult": 1.2,
+        "maxHpFlat": 100
+      }
+    },
+    "vengeful_strike": {
+      "id": "vengeful_strike",
+      "type": "active",
+      "cd": 5000,
+      "mpCost": 35,
+      "damageMult": 65,
+      "element": "light",
+      "range": 150,
+      "rangeType": "circle",
+      "hitType": "single",
+      "maxTargets": null,
+      "multiHits": 1,
+      "defScaling": 3.5,
+      "hpScaling": 0,
+      "effect": {}
+    },
+    "wrath_of_the_fallen": {
+      "id": "wrath_of_the_fallen",
+      "type": "active",
+      "cd": 12000,
+      "mpCost": 60,
+      "damageMult": 61,
+      "element": "dark",
+      "range": 220,
+      "rangeType": "circle",
+      "hitType": "area",
+      "maxTargets": null,
+      "multiHits": 1,
+      "defScaling": 0,
+      "hpScaling": 0,
+      "effect": {}
+    },
+    "grudge": {
+      "id": "grudge",
+      "type": "passive",
+      "cd": 0,
+      "mpCost": 0,
+      "damageMult": 0,
+      "element": null,
+      "range": 0,
+      "rangeType": "circle",
+      "hitType": "area",
+      "maxTargets": null,
+      "multiHits": 1,
+      "defScaling": 0,
+      "hpScaling": 0,
+      "effect": {
+        "lifestealFlat": 0.05
+      }
+    },
+    "unyielding_wrath": {
+      "id": "unyielding_wrath",
+      "type": "passive",
+      "cd": 0,
+      "mpCost": 0,
+      "damageMult": 0,
+      "element": null,
+      "range": 0,
+      "rangeType": "circle",
+      "hitType": "area",
+      "maxTargets": null,
+      "multiHits": 1,
+      "defScaling": 0,
+      "hpScaling": 0,
+      "effect": {
+        "atkMult": 1.1,
+        "maxHpMult": 1.1
+      }
+    },
+    "colossus_slam": {
+      "id": "colossus_slam",
+      "type": "active",
+      "cd": 9000,
+      "mpCost": 50,
+      "damageMult": 75,
+      "element": "earth",
+      "range": 220,
+      "rangeType": "circle",
+      "hitType": "area",
+      "maxTargets": null,
+      "multiHits": 1,
+      "defScaling": 3,
+      "hpScaling": 0.12,
+      "effect": {
+        "statusEffect": "paralyze",
+        "statusChance": 0.85,
+        "statusDuration": 2500
+      }
+    },
+    "earthquake": {
+      "id": "earthquake",
+      "type": "active",
+      "cd": 14000,
+      "mpCost": 70,
+      "damageMult": 51,
+      "element": "earth",
+      "range": 320,
+      "rangeType": "circle",
+      "hitType": "area",
+      "maxTargets": null,
+      "multiHits": 1,
+      "defScaling": 0,
+      "hpScaling": 0,
+      "effect": {}
+    },
+    "titan_hide": {
+      "id": "titan_hide",
+      "type": "passive",
+      "cd": 0,
+      "mpCost": 0,
+      "damageMult": 0,
+      "element": null,
+      "range": 0,
+      "rangeType": "circle",
+      "hitType": "area",
+      "maxTargets": null,
+      "multiHits": 1,
+      "defScaling": 0,
+      "hpScaling": 0,
+      "effect": {
+        "defMult": 1.15,
+        "maxHpMult": 1.12
+      }
+    },
+    "unstoppable": {
+      "id": "unstoppable",
+      "type": "passive",
+      "cd": 0,
+      "mpCost": 0,
+      "damageMult": 0,
+      "element": null,
+      "range": 0,
+      "rangeType": "circle",
+      "hitType": "area",
+      "maxTargets": null,
+      "multiHits": 1,
+      "defScaling": 0,
+      "hpScaling": 0,
+      "effect": {
+        "maxHpFlat": 200,
+        "speedFlat": 10
+      }
+    },
+    "utsusemi": {
+      "id": "utsusemi",
+      "type": "active",
+      "cd": 15000,
+      "mpCost": 35,
+      "damageMult": 0,
+      "element": null,
+      "range": 100,
+      "rangeType": "circle",
+      "hitType": "area",
+      "maxTargets": null,
+      "multiHits": 1,
+      "defScaling": 0,
+      "hpScaling": 0,
+      "effect": {
+        "utsusemiStacks": 3,
+        "smoke": true
+      }
+    },
+    "raiton_slash": {
+      "id": "raiton_slash",
+      "type": "active",
+      "cd": 4500,
+      "mpCost": 35,
+      "damageMult": 65,
+      "element": "thunder",
+      "range": 240,
+      "rangeType": "line",
+      "hitType": "area",
+      "maxTargets": null,
+      "multiHits": 1,
+      "defScaling": 0,
+      "hpScaling": 0,
+      "effect": {
+        "statusEffect": "paralyze",
+        "statusChance": 0.4,
+        "statusDuration": 2500
+      }
+    },
+    "shuriken_storm": {
+      "id": "shuriken_storm",
+      "type": "active",
+      "cd": 4000,
+      "mpCost": 30,
+      "damageMult": 45,
+      "element": "wind",
+      "range": 260,
+      "rangeType": "fan",
+      "hitType": "area",
+      "maxTargets": 8,
+      "multiHits": 1,
+      "defScaling": 0,
+      "hpScaling": 0,
+      "effect": {}
+    },
+    "shadow_assassinate": {
+      "id": "shadow_assassinate",
+      "type": "active",
+      "cd": 6000,
+      "mpCost": 45,
+      "damageMult": 75,
+      "element": "dark",
+      "range": 220,
+      "rangeType": "line",
+      "hitType": "area",
+      "maxTargets": null,
+      "multiHits": 1,
+      "defScaling": 0,
+      "hpScaling": 0,
+      "effect": {}
+    },
+    "shadow_step": {
+      "id": "shadow_step",
+      "type": "passive",
+      "cd": 0,
+      "mpCost": 0,
+      "damageMult": 0,
+      "element": null,
+      "range": 0,
+      "rangeType": "circle",
+      "hitType": "area",
+      "maxTargets": null,
+      "multiHits": 1,
+      "defScaling": 0,
+      "hpScaling": 0,
+      "effect": {
+        "speedFlat": 30,
+        "dodgeChanceFlat": 0.05
+      }
+    },
+    "killer_instinct": {
+      "id": "killer_instinct",
+      "type": "passive",
+      "cd": 0,
+      "mpCost": 0,
+      "damageMult": 0,
+      "element": null,
+      "range": 0,
+      "rangeType": "circle",
+      "hitType": "area",
+      "maxTargets": null,
+      "multiHits": 1,
+      "defScaling": 0,
+      "hpScaling": 0,
+      "effect": {
+        "critChanceFlat": 0.1
+      }
+    },
+    "acrobatic_fire": {
+      "id": "acrobatic_fire",
+      "type": "active",
+      "cd": 4000,
+      "mpCost": 30,
+      "damageMult": 52,
+      "element": null,
+      "range": 300,
+      "rangeType": "fan",
+      "hitType": "area",
+      "maxTargets": 6,
+      "multiHits": 1,
+      "defScaling": 0,
+      "hpScaling": 0,
+      "effect": {}
+    },
+    "bullet_storm": {
+      "id": "bullet_storm",
+      "type": "active",
+      "cd": 7000,
+      "mpCost": 50,
+      "damageMult": 48,
+      "element": null,
+      "range": 320,
+      "rangeType": "fan",
+      "hitType": "area",
+      "maxTargets": 8,
+      "multiHits": 1,
+      "defScaling": 0,
+      "hpScaling": 0,
+      "effect": {}
+    },
+    "quick_draw": {
+      "id": "quick_draw",
+      "type": "active",
+      "cd": 3000,
+      "mpCost": 25,
+      "damageMult": 48,
+      "element": null,
+      "range": 340,
+      "rangeType": "line",
+      "hitType": "area",
+      "maxTargets": null,
+      "multiHits": 1,
+      "defScaling": 0,
+      "hpScaling": 0,
+      "effect": {}
+    },
+    "bullet_hell": {
+      "id": "bullet_hell",
+      "type": "active",
+      "cd": 8000,
+      "mpCost": 55,
+      "damageMult": 44,
+      "element": null,
+      "range": 300,
+      "rangeType": "fan",
+      "hitType": "area",
+      "maxTargets": 6,
+      "multiHits": 1,
+      "defScaling": 0,
+      "hpScaling": 0,
+      "effect": {}
+    },
+    "sharpshooter": {
+      "id": "sharpshooter",
+      "type": "passive",
+      "cd": 0,
+      "mpCost": 0,
+      "damageMult": 0,
+      "element": null,
+      "range": 0,
+      "rangeType": "circle",
+      "hitType": "area",
+      "maxTargets": null,
+      "multiHits": 1,
+      "defScaling": 0,
+      "hpScaling": 0,
+      "effect": {
+        "critChanceFlat": 0.08,
+        "atkMult": 1.05
+      }
+    },
+    "gun_kata": {
+      "id": "gun_kata",
+      "type": "passive",
+      "cd": 0,
+      "mpCost": 0,
+      "damageMult": 0,
+      "element": null,
+      "range": 0,
+      "rangeType": "circle",
+      "hitType": "area",
+      "maxTargets": null,
+      "multiHits": 1,
+      "defScaling": 0,
+      "hpScaling": 0,
+      "effect": {
+        "cooldownMult": 0.88
+      }
+    },
+    "gale_arrow": {
+      "id": "gale_arrow",
+      "type": "active",
+      "cd": 4000,
+      "mpCost": 35,
+      "damageMult": 48,
+      "element": "wind",
+      "range": 380,
+      "rangeType": "line",
+      "hitType": "area",
+      "maxTargets": null,
+      "multiHits": 1,
+      "defScaling": 0,
+      "hpScaling": 0,
+      "effect": {}
+    },
+    "storm_volley": {
+      "id": "storm_volley",
+      "type": "active",
+      "cd": 10000,
+      "mpCost": 65,
+      "damageMult": 51,
+      "element": "wind",
+      "range": 380,
+      "rangeType": "circle",
+      "hitType": "area",
+      "maxTargets": null,
+      "multiHits": 1,
+      "defScaling": 0,
+      "hpScaling": 0,
+      "effect": {}
+    },
+    "wind_veil": {
+      "id": "wind_veil",
+      "type": "passive",
+      "cd": 0,
+      "mpCost": 0,
+      "damageMult": 0,
+      "element": null,
+      "range": 0,
+      "rangeType": "circle",
+      "hitType": "area",
+      "maxTargets": null,
+      "multiHits": 1,
+      "defScaling": 0,
+      "hpScaling": 0,
+      "effect": {
+        "dodgeChanceFlat": 0.06,
+        "speedFlat": 25
+      }
+    },
+    "zephyr_focus": {
+      "id": "zephyr_focus",
+      "type": "passive",
+      "cd": 0,
+      "mpCost": 0,
+      "damageMult": 0,
+      "element": null,
+      "range": 0,
+      "rangeType": "circle",
+      "hitType": "area",
+      "maxTargets": null,
+      "multiHits": 1,
+      "defScaling": 0,
+      "hpScaling": 0,
+      "effect": {
+        "critChanceFlat": 0.06,
+        "cooldownMult": 0.92
+      }
+    },
+    "undead_knight_summon": {
+      "id": "undead_knight_summon",
+      "type": "active",
+      "cd": 25000,
+      "mpCost": 120,
+      "damageMult": 0,
+      "element": "dark",
+      "range": 0,
+      "rangeType": "circle",
+      "hitType": "area",
+      "maxTargets": null,
+      "multiHits": 1,
+      "defScaling": 0,
+      "hpScaling": 0,
+      "effect": {}
+    },
+    "death_bolt": {
+      "id": "death_bolt",
+      "type": "active",
+      "cd": 4000,
+      "mpCost": 35,
+      "damageMult": 48,
+      "element": "dark",
+      "range": 280,
+      "rangeType": "line",
+      "hitType": "area",
+      "maxTargets": null,
+      "multiHits": 1,
+      "defScaling": 0,
+      "hpScaling": 0,
+      "effect": {}
+    },
+    "grave_call": {
+      "id": "grave_call",
+      "type": "active",
+      "cd": 10000,
+      "mpCost": 65,
+      "damageMult": 58,
+      "element": "dark",
+      "range": 260,
+      "rangeType": "circle",
+      "hitType": "area",
+      "maxTargets": null,
+      "multiHits": 1,
+      "defScaling": 0,
+      "hpScaling": 0,
+      "effect": {
+        "pullEnemies": true
+      }
+    },
+    "undead_pact": {
+      "id": "undead_pact",
+      "type": "passive",
+      "cd": 0,
+      "mpCost": 0,
+      "damageMult": 0,
+      "element": null,
+      "range": 0,
+      "rangeType": "circle",
+      "hitType": "area",
+      "maxTargets": null,
+      "multiHits": 1,
+      "defScaling": 0,
+      "hpScaling": 0,
+      "effect": {
+        "maxSummonsFlat": 1,
+        "maxMpMult": 1.1
+      }
+    },
+    "soul_harvest": {
+      "id": "soul_harvest",
+      "type": "passive",
+      "cd": 0,
+      "mpCost": 0,
+      "damageMult": 0,
+      "element": null,
+      "range": 0,
+      "rangeType": "circle",
+      "hitType": "area",
+      "maxTargets": null,
+      "multiHits": 1,
+      "defScaling": 0,
+      "hpScaling": 0,
+      "effect": {
+        "lifestealFlat": 0.03,
+        "atkMult": 1.08
+      }
+    },
+    "beast_king_summon": {
+      "id": "beast_king_summon",
+      "type": "active",
+      "cd": 25000,
+      "mpCost": 120,
+      "damageMult": 0,
+      "element": "earth",
+      "range": 0,
+      "rangeType": "circle",
+      "hitType": "area",
+      "maxTargets": null,
+      "multiHits": 1,
+      "defScaling": 0,
+      "hpScaling": 0,
+      "effect": {}
+    },
+    "primal_roar": {
+      "id": "primal_roar",
+      "type": "active",
+      "cd": 8000,
+      "mpCost": 50,
+      "damageMult": 44,
+      "element": "earth",
+      "range": 260,
+      "rangeType": "circle",
+      "hitType": "area",
+      "maxTargets": null,
+      "multiHits": 1,
+      "defScaling": 0,
+      "hpScaling": 0,
+      "effect": {
+        "statusEffect": "paralyze",
+        "statusChance": 1,
+        "statusDuration": 1000
+      }
+    },
+    "wild_charge": {
+      "id": "wild_charge",
+      "type": "active",
+      "cd": 5000,
+      "mpCost": 40,
+      "damageMult": 54,
+      "element": null,
+      "range": 300,
+      "rangeType": "line",
+      "hitType": "area",
+      "maxTargets": null,
+      "multiHits": 1,
+      "defScaling": 0,
+      "hpScaling": 0,
+      "effect": {}
+    },
+    "pack_leader": {
+      "id": "pack_leader",
+      "type": "passive",
+      "cd": 0,
+      "mpCost": 0,
+      "damageMult": 0,
+      "element": null,
+      "range": 0,
+      "rangeType": "circle",
+      "hitType": "area",
+      "maxTargets": null,
+      "multiHits": 1,
+      "defScaling": 0,
+      "hpScaling": 0,
+      "effect": {
+        "maxSummonsFlat": 1,
+        "defMult": 1.08
+      }
+    },
+    "wild_instinct": {
+      "id": "wild_instinct",
+      "type": "passive",
+      "cd": 0,
+      "mpCost": 0,
+      "damageMult": 0,
+      "element": null,
+      "range": 0,
+      "rangeType": "circle",
+      "hitType": "area",
+      "maxTargets": null,
+      "multiHits": 1,
+      "defScaling": 0,
+      "hpScaling": 0,
+      "effect": {
+        "expMultBonus": 0.1,
+        "maxHpMult": 1.08
+      }
+    },
+    "great_spirit_summon": {
+      "id": "great_spirit_summon",
+      "type": "active",
+      "cd": 25000,
+      "mpCost": 120,
+      "damageMult": 0,
+      "element": "light",
+      "range": 0,
+      "rangeType": "circle",
+      "hitType": "area",
+      "maxTargets": null,
+      "multiHits": 1,
+      "defScaling": 0,
+      "hpScaling": 0,
+      "effect": {}
+    },
+    "spirit_lance": {
+      "id": "spirit_lance",
+      "type": "active",
+      "cd": 4500,
+      "mpCost": 40,
+      "damageMult": 51,
+      "element": "light",
+      "range": 300,
+      "rangeType": "line",
+      "hitType": "area",
+      "maxTargets": null,
+      "multiHits": 1,
+      "defScaling": 0,
+      "hpScaling": 0,
+      "effect": {}
+    },
+    "spirit_storm": {
+      "id": "spirit_storm",
+      "type": "active",
+      "cd": 11000,
+      "mpCost": 75,
+      "damageMult": 65,
+      "element": "water",
+      "range": 300,
+      "rangeType": "circle",
+      "hitType": "area",
+      "maxTargets": null,
+      "multiHits": 1,
+      "defScaling": 0,
+      "hpScaling": 0,
+      "effect": {}
+    },
+    "spirit_communion": {
+      "id": "spirit_communion",
+      "type": "passive",
+      "cd": 0,
+      "mpCost": 0,
+      "damageMult": 0,
+      "element": null,
+      "range": 0,
+      "rangeType": "circle",
+      "hitType": "area",
+      "maxTargets": null,
+      "multiHits": 1,
+      "defScaling": 0,
+      "hpScaling": 0,
+      "effect": {
+        "cooldownMult": 0.88,
+        "mpCostMult": 0.9
+      }
+    },
+    "ethereal_veil": {
+      "id": "ethereal_veil",
+      "type": "passive",
+      "cd": 0,
+      "mpCost": 0,
+      "damageMult": 0,
+      "element": null,
+      "range": 0,
+      "rangeType": "circle",
+      "hitType": "area",
+      "maxTargets": null,
+      "multiHits": 1,
+      "defScaling": 0,
+      "hpScaling": 0,
+      "effect": {
+        "dodgeChanceFlat": 0.04,
+        "maxMpMult": 1.15
+      }
+    },
+    "holy_radiance": {
+      "id": "holy_radiance",
+      "type": "active",
+      "cd": 10000,
+      "mpCost": 70,
+      "damageMult": 0,
+      "element": null,
+      "range": 350,
+      "rangeType": "circle",
+      "hitType": "area",
+      "maxTargets": null,
+      "multiHits": 1,
+      "defScaling": 0,
+      "hpScaling": 0,
+      "effect": {
+        "healPower": 200
+      }
+    },
+    "benediction": {
+      "id": "benediction",
+      "type": "active",
+      "cd": 28000,
+      "mpCost": 90,
+      "damageMult": 0,
+      "element": null,
+      "range": 350,
+      "rangeType": "circle",
+      "hitType": "area",
+      "maxTargets": null,
+      "multiHits": 1,
+      "defScaling": 0,
+      "hpScaling": 0,
+      "effect": {
+        "buffType": "attack_buff",
+        "buffMult": 0.7,
+        "buffDuration": 20000
+      }
+    },
+    "divine_grace": {
+      "id": "divine_grace",
+      "type": "passive",
+      "cd": 0,
+      "mpCost": 0,
+      "damageMult": 0,
+      "element": null,
+      "range": 0,
+      "rangeType": "circle",
+      "hitType": "area",
+      "maxTargets": null,
+      "multiHits": 1,
+      "defScaling": 0,
+      "hpScaling": 0,
+      "effect": {
+        "healPowerMult": 1.4
+      }
+    },
+    "saintly_aura": {
+      "id": "saintly_aura",
+      "type": "passive",
+      "cd": 0,
+      "mpCost": 0,
+      "damageMult": 0,
+      "element": null,
+      "range": 0,
+      "rangeType": "circle",
+      "hitType": "area",
+      "maxTargets": null,
+      "multiHits": 1,
+      "defScaling": 0,
+      "hpScaling": 0,
+      "effect": {
+        "maxHpMult": 1.15,
+        "maxMpMult": 1.12
+      }
+    },
+    "holy_smash": {
+      "id": "holy_smash",
+      "type": "active",
+      "cd": 4500,
+      "mpCost": 40,
+      "damageMult": 54,
+      "element": "light",
+      "range": 150,
+      "rangeType": "circle",
+      "hitType": "single",
+      "maxTargets": null,
+      "multiHits": 1,
+      "defScaling": 0,
+      "hpScaling": 0,
+      "effect": {}
+    },
+    "sanctified_strike": {
+      "id": "sanctified_strike",
+      "type": "active",
+      "cd": 8000,
+      "mpCost": 55,
+      "damageMult": 65,
+      "element": "light",
+      "range": 200,
+      "rangeType": "line",
+      "hitType": "area",
+      "maxTargets": null,
+      "multiHits": 1,
+      "defScaling": 0,
+      "hpScaling": 0,
+      "effect": {
+        "vsUndead": 1.5
+      }
+    },
+    "zealous_might": {
+      "id": "zealous_might",
+      "type": "passive",
+      "cd": 0,
+      "mpCost": 0,
+      "damageMult": 0,
+      "element": null,
+      "range": 0,
+      "rangeType": "circle",
+      "hitType": "area",
+      "maxTargets": null,
+      "multiHits": 1,
+      "defScaling": 0,
+      "hpScaling": 0,
+      "effect": {
+        "atkMult": 1.12,
+        "defMult": 1.1
+      }
+    },
+    "holy_resolve": {
+      "id": "holy_resolve",
+      "type": "passive",
+      "cd": 0,
+      "mpCost": 0,
+      "damageMult": 0,
+      "element": null,
+      "range": 0,
+      "rangeType": "circle",
+      "hitType": "area",
+      "maxTargets": null,
+      "multiHits": 1,
+      "defScaling": 0,
+      "hpScaling": 0,
+      "effect": {
+        "maxHpMult": 1.12,
+        "lifestealFlat": 0.03
+      }
+    },
+    "shadow_bolt": {
+      "id": "shadow_bolt",
+      "type": "active",
+      "cd": 4000,
+      "mpCost": 38,
+      "damageMult": 51,
+      "element": "dark",
+      "range": 280,
+      "rangeType": "line",
+      "hitType": "area",
+      "maxTargets": null,
+      "multiHits": 1,
+      "defScaling": 0,
+      "hpScaling": 0,
+      "effect": {}
+    },
+    "void_prison": {
+      "id": "void_prison",
+      "type": "active",
+      "cd": 11000,
+      "mpCost": 70,
+      "damageMult": 61,
+      "element": "dark",
+      "range": 260,
+      "rangeType": "circle",
+      "hitType": "area",
+      "maxTargets": null,
+      "multiHits": 1,
+      "defScaling": 0,
+      "hpScaling": 0,
+      "effect": {}
+    },
+    "dark_devotion": {
+      "id": "dark_devotion",
+      "type": "passive",
+      "cd": 0,
+      "mpCost": 0,
+      "damageMult": 0,
+      "element": null,
+      "range": 0,
+      "rangeType": "circle",
+      "hitType": "area",
+      "maxTargets": null,
+      "multiHits": 1,
+      "defScaling": 0,
+      "hpScaling": 0,
+      "effect": {
+        "atkMult": 1.12,
+        "mpCostMult": 0.92
+      }
+    },
+    "twilight_veil": {
+      "id": "twilight_veil",
+      "type": "passive",
+      "cd": 0,
+      "mpCost": 0,
+      "damageMult": 0,
+      "element": null,
+      "range": 0,
+      "rangeType": "circle",
+      "hitType": "area",
+      "maxTargets": null,
+      "multiHits": 1,
+      "defScaling": 0,
+      "hpScaling": 0,
+      "effect": {
+        "dodgeChanceFlat": 0.04,
+        "critChanceFlat": 0.05
+      }
+    },
+    "dragon_god_slash": {
+      "id": "dragon_god_slash",
+      "type": "active",
+      "cd": 20000,
+      "mpCost": 80,
+      "damageMult": 180,
+      "element": "fire",
+      "range": 400,
+      "rangeType": "line",
+      "hitType": "single",
+      "maxTargets": null,
+      "multiHits": 1,
+      "defScaling": 0,
+      "hpScaling": 0,
+      "effect": {}
+    },
+    "ancient_hero_soul": {
+      "id": "ancient_hero_soul",
+      "type": "passive",
+      "cd": 0,
+      "mpCost": 0,
+      "damageMult": 0,
+      "element": null,
+      "range": 0,
+      "rangeType": "circle",
+      "hitType": "area",
+      "maxTargets": null,
+      "multiHits": 1,
+      "defScaling": 0,
+      "hpScaling": 0,
+      "effect": {
+        "atkMult": 1.15,
+        "defMult": 1.15,
+        "maxHpMult": 1.15,
+        "expMultBonus": 0.1
+      }
+    },
+    "void_reaver": {
+      "id": "void_reaver",
+      "type": "active",
+      "cd": 15000,
+      "mpCost": 60,
+      "damageMult": 130,
+      "element": "dark",
+      "range": 320,
+      "rangeType": "circle",
+      "hitType": "area",
+      "maxTargets": null,
+      "multiHits": 1,
+      "defScaling": 0,
+      "hpScaling": 0,
+      "effect": {
+        "lifestealOnHit": 0.1
+      }
+    },
+    "eternal_hunter_mark": {
+      "id": "eternal_hunter_mark",
+      "type": "passive",
+      "cd": 0,
+      "mpCost": 0,
+      "damageMult": 0,
+      "element": null,
+      "range": 0,
+      "rangeType": "circle",
+      "hitType": "area",
+      "maxTargets": null,
+      "multiHits": 1,
+      "defScaling": 0,
+      "hpScaling": 0,
+      "effect": {
+        "cooldownMult": 0.85,
+        "critChanceFlat": 0.1,
+        "speedFlat": 20
+      }
+    },
+    "sacred_flame_ward": {
+      "id": "sacred_flame_ward",
+      "type": "active",
+      "cd": 30000,
+      "mpCost": 70,
+      "damageMult": 0,
+      "element": null,
+      "range": 350,
+      "rangeType": "circle",
+      "hitType": "area",
+      "maxTargets": null,
+      "multiHits": 1,
+      "defScaling": 0,
+      "hpScaling": 0,
+      "effect": {
+        "buffType": "attack_buff",
+        "buffMult": 0.5,
+        "buffDuration": 20000,
+        "extraBuff": {
+          "type": "defense_buff",
+          "mult": 0.5,
+          "duration": 20000
+        }
+      }
+    },
+    "friend_warp": {
+      "id": "friend_warp",
+      "type": "active",
+      "cd": 8000,
+      "mpCost": 20,
+      "damageMult": 0,
+      "element": null,
+      "range": 0,
+      "rangeType": "circle",
+      "hitType": "single",
+      "maxTargets": null,
+      "multiHits": 1,
+      "defScaling": 0,
+      "hpScaling": 0,
+      "effect": {}
+    }
+  },
+  "jobs": {
+    "fighter": {
+      "type": "physical",
+      "attackRange": 80,
+      "attackCooldownMult": 1,
+      "skills": {
+        "1": [
+          "dash_slash",
+          "slash"
+        ],
+        "3": [
+          "whirlwind"
+        ],
+        "5": [
+          "blade_storm"
+        ],
+        "8": [
+          "heavy_slash"
+        ],
+        "10": [
+          "sonic_wave"
+        ],
+        "13": [
+          "ground_smash"
+        ],
+        "15": [
+          "fighting_spirit"
+        ],
+        "20": [
+          "counter_stance"
+        ]
+      },
+      "nextJobs": [
+        "knight",
+        "berserker",
+        "samurai",
+        "dragon_knight"
+      ]
+    },
+    "mage": {
+      "type": "magical",
+      "attackRange": 200,
+      "attackCooldownMult": 1.2,
+      "skills": {
+        "1": [
+          "fireball",
+          "blink"
+        ],
+        "3": [
+          "ice_needle"
+        ],
+        "5": [
+          "mana_shield"
+        ],
+        "7": [
+          "big_fireball"
+        ],
+        "10": [
+          "dark_nova"
+        ],
+        "13": [
+          "thunder_storm"
+        ],
+        "15": [
+          "mana_well"
+        ],
+        "18": [
+          "meteor_swarm"
+        ]
+      },
+      "nextJobs": [
+        "archmage",
+        "elementalist",
+        "warlock",
+        "sage"
+      ]
+    },
+    "tank": {
+      "type": "physical",
+      "attackRange": 70,
+      "attackCooldownMult": 1.2,
+      "skills": {
+        "1": [
+          "guard"
+        ],
+        "5": [
+          "war_cry"
+        ],
+        "10": [
+          "iron_defense"
+        ],
+        "15": [
+          "shield_bash",
+          "immovable_body"
+        ],
+        "18": [
+          "spike_guard"
+        ],
+        "20": [
+          "stalwart_heart"
+        ],
+        "25": [
+          "retaliate"
+        ]
+      },
+      "nextJobs": [
+        "paladin",
+        "warden",
+        "avenger",
+        "juggernaut"
+      ]
+    },
+    "ranger": {
+      "type": "physical",
+      "attackRange": 260,
+      "attackCooldownMult": 0.7,
+      "skills": {
+        "1": [
+          "rapid_fire",
+          "backstep_shot"
+        ],
+        "5": [
+          "arrow_rain"
+        ],
+        "8": [
+          "smoke_bomb"
+        ],
+        "10": [
+          "piercing_shot"
+        ],
+        "13": [
+          "multi_shot"
+        ],
+        "15": [
+          "wind_walker"
+        ],
+        "18": [
+          "explosive_arrow"
+        ],
+        "20": [
+          "hunters_focus"
+        ]
+      },
+      "nextJobs": [
+        "sniper",
+        "ninja",
+        "gunslinger",
+        "wind_archer"
+      ]
+    },
+    "summoner": {
+      "type": "magical",
+      "attackRange": 180,
+      "attackCooldownMult": 1.1,
+      "skills": {
+        "1": [
+          "summon"
+        ],
+        "5": [
+          "mega_summon"
+        ],
+        "8": [
+          "spirit_bolt"
+        ],
+        "10": [
+          "command_attack"
+        ],
+        "13": [
+          "familiar_speed"
+        ],
+        "15": [
+          "spirit_link"
+        ],
+        "20": [
+          "beast_bond"
+        ]
+      },
+      "nextJobs": [
+        "high_summoner",
+        "necromancer",
+        "beast_lord",
+        "spirit_master"
+      ]
+    },
+    "priest": {
+      "type": "magical",
+      "attackRange": 170,
+      "attackCooldownMult": 1,
+      "skills": {
+        "1": [
+          "heal",
+          "attack_buff"
+        ],
+        "3": [
+          "holy_arrow"
+        ],
+        "5": [
+          "blessing",
+          "defense_buff"
+        ],
+        "8": [
+          "judgment_light"
+        ],
+        "10": [
+          "speed_buff"
+        ],
+        "12": [
+          "purifying_ward"
+        ],
+        "15": [
+          "sanctuary",
+          "summon_boost"
+        ],
+        "20": [
+          "blessed_vitality"
+        ]
+      },
+      "nextJobs": [
+        "exorcist",
+        "saint",
+        "war_priest",
+        "shadow_priest"
+      ]
+    },
+    "artisan": {
+      "type": "physical",
+      "attackRange": 85,
+      "attackCooldownMult": 0.95,
+      "skills": {
+        "1": [
+          "hammer_strike"
+        ],
+        "3": [
+          "crafting_mastery"
+        ],
+        "5": [
+          "armor_reinforce"
+        ],
+        "8": [
+          "metal_temper"
+        ],
+        "12": [
+          "explosive_flask"
+        ],
+        "15": [
+          "artisan_aura"
+        ],
+        "20": [
+          "overclock_forge"
+        ]
+      },
+      "nextJobs": [
+        "master_smith",
+        "alchemist",
+        "runemaster"
+      ]
+    },
+    "knight": {
+      "type": "physical",
+      "attackRange": 90,
+      "attackCooldownMult": 0.9,
+      "skills": {
+        "50": [
+          "judgment_cut"
+        ],
+        "55": [
+          "guardian_slash"
+        ],
+        "60": [
+          "veteran_instinct"
+        ],
+        "65": [
+          "last_stand"
+        ]
+      },
+      "nextJobs": []
+    },
+    "archmage": {
+      "type": "magical",
+      "attackRange": 230,
+      "attackCooldownMult": 1.1,
+      "skills": {
+        "50": [
+          "abyss_storm"
+        ],
+        "55": [
+          "chain_lightning"
+        ],
+        "60": [
+          "arcane_efficiency"
+        ],
+        "65": [
+          "mind_over_matter"
+        ]
+      },
+      "nextJobs": []
+    },
+    "paladin": {
+      "type": "physical",
+      "attackRange": 85,
+      "attackCooldownMult": 1.1,
+      "skills": {
+        "50": [
+          "holy_sanctuary"
+        ],
+        "55": [
+          "smite"
+        ],
+        "60": [
+          "aegis_of_faith"
+        ],
+        "65": [
+          "retribution_aura"
+        ]
+      },
+      "nextJobs": []
+    },
+    "sniper": {
+      "type": "physical",
+      "attackRange": 330,
+      "attackCooldownMult": 0.55,
+      "skills": {
+        "50": [
+          "death_rain"
+        ],
+        "55": [
+          "headshot"
+        ],
+        "60": [
+          "eagle_eye"
+        ],
+        "65": [
+          "swift_reload"
+        ]
+      },
+      "nextJobs": []
+    },
+    "high_summoner": {
+      "type": "magical",
+      "attackRange": 200,
+      "attackCooldownMult": 1,
+      "skills": {
+        "50": [
+          "demon_lord_summon"
+        ],
+        "55": [
+          "arcane_barrage"
+        ],
+        "60": [
+          "overlords_pact"
+        ],
+        "65": [
+          "ancient_bond"
+        ]
+      },
+      "nextJobs": []
+    },
+    "exorcist": {
+      "type": "magical",
+      "attackRange": 190,
+      "attackCooldownMult": 0.95,
+      "skills": {
+        "50": [
+          "exorcism"
+        ],
+        "55": [
+          "divine_judgment"
+        ],
+        "60": [
+          "sanctified_ground"
+        ],
+        "65": [
+          "unwavering_faith"
+        ]
+      },
+      "nextJobs": []
+    },
+    "berserker": {
+      "type": "physical",
+      "attackRange": 85,
+      "attackCooldownMult": 0.85,
+      "skills": {
+        "50": [
+          "rampage_slash"
+        ],
+        "55": [
+          "blood_frenzy"
+        ],
+        "60": [
+          "bloodlust"
+        ],
+        "65": [
+          "berserk_heart"
+        ]
+      },
+      "nextJobs": []
+    },
+    "samurai": {
+      "type": "physical",
+      "attackRange": 95,
+      "attackCooldownMult": 0.75,
+      "skills": {
+        "50": [
+          "iai_slash"
+        ],
+        "55": [
+          "moonlit_blade"
+        ],
+        "60": [
+          "bushido"
+        ],
+        "65": [
+          "zanshin"
+        ]
+      },
+      "nextJobs": []
+    },
+    "dragon_knight": {
+      "type": "physical",
+      "attackRange": 120,
+      "attackCooldownMult": 0.95,
+      "skills": {
+        "50": [
+          "dragon_thrust"
+        ],
+        "55": [
+          "dragon_breath"
+        ],
+        "60": [
+          "dragon_scale"
+        ],
+        "65": [
+          "dragon_soul"
+        ]
+      },
+      "nextJobs": []
+    },
+    "elementalist": {
+      "type": "magical",
+      "attackRange": 220,
+      "attackCooldownMult": 1,
+      "skills": {
+        "50": [
+          "flame_lance"
+        ],
+        "55": [
+          "tempest_burst"
+        ],
+        "60": [
+          "elemental_mastery"
+        ],
+        "65": [
+          "prismatic_focus"
+        ]
+      },
+      "nextJobs": []
+    },
+    "warlock": {
+      "type": "magical",
+      "attackRange": 210,
+      "attackCooldownMult": 1.05,
+      "skills": {
+        "50": [
+          "curse_bolt"
+        ],
+        "55": [
+          "soul_drain"
+        ],
+        "60": [
+          "dark_pact"
+        ],
+        "65": [
+          "forbidden_knowledge"
+        ]
+      },
+      "nextJobs": []
+    },
+    "sage": {
+      "type": "magical",
+      "attackRange": 210,
+      "attackCooldownMult": 0.9,
+      "skills": {
+        "50": [
+          "thunder_judgment"
+        ],
+        "55": [
+          "arcane_ward"
+        ],
+        "60": [
+          "sages_wisdom"
+        ],
+        "65": [
+          "mana_flow"
+        ]
+      },
+      "nextJobs": []
+    },
+    "warden": {
+      "type": "physical",
+      "attackRange": 85,
+      "attackCooldownMult": 1.15,
+      "skills": {
+        "50": [
+          "bulwark_bash"
+        ],
+        "55": [
+          "fortress_aura"
+        ],
+        "60": [
+          "ironwall"
+        ],
+        "65": [
+          "vital_bastion"
+        ]
+      },
+      "nextJobs": []
+    },
+    "avenger": {
+      "type": "physical",
+      "attackRange": 80,
+      "attackCooldownMult": 1,
+      "skills": {
+        "50": [
+          "vengeful_strike"
+        ],
+        "55": [
+          "wrath_of_the_fallen"
+        ],
+        "60": [
+          "grudge"
+        ],
+        "65": [
+          "unyielding_wrath"
+        ]
+      },
+      "nextJobs": []
+    },
+    "juggernaut": {
+      "type": "physical",
+      "attackRange": 90,
+      "attackCooldownMult": 1.25,
+      "skills": {
+        "50": [
+          "colossus_slam"
+        ],
+        "55": [
+          "earthquake"
+        ],
+        "60": [
+          "titan_hide"
+        ],
+        "65": [
+          "unstoppable"
+        ]
+      },
+      "nextJobs": []
+    },
+    "ninja": {
+      "type": "physical",
+      "attackRange": 160,
+      "attackCooldownMult": 0.55,
+      "skills": {
+        "50": [
+          "shuriken_storm",
+          "utsusemi"
+        ],
+        "55": [
+          "raiton_slash"
+        ],
+        "60": [
+          "shadow_step"
+        ],
+        "65": [
+          "shadow_assassinate",
+          "killer_instinct"
+        ]
+      },
+      "nextJobs": []
+    },
+    "gunslinger": {
+      "type": "physical",
+      "attackRange": 300,
+      "attackCooldownMult": 0.5,
+      "skills": {
+        "50": [
+          "quick_draw",
+          "acrobatic_fire"
+        ],
+        "55": [
+          "bullet_storm"
+        ],
+        "60": [
+          "sharpshooter"
+        ],
+        "65": [
+          "bullet_hell",
+          "gun_kata"
+        ]
+      },
+      "nextJobs": []
+    },
+    "wind_archer": {
+      "type": "physical",
+      "attackRange": 320,
+      "attackCooldownMult": 0.6,
+      "skills": {
+        "50": [
+          "gale_arrow"
+        ],
+        "55": [
+          "storm_volley"
+        ],
+        "60": [
+          "wind_veil"
+        ],
+        "65": [
+          "zephyr_focus"
+        ]
+      },
+      "nextJobs": []
+    },
+    "necromancer": {
+      "type": "magical",
+      "attackRange": 200,
+      "attackCooldownMult": 1,
+      "skills": {
+        "50": [
+          "undead_knight_summon",
+          "death_bolt"
+        ],
+        "55": [
+          "grave_call"
+        ],
+        "60": [
+          "undead_pact"
+        ],
+        "65": [
+          "soul_harvest"
+        ]
+      },
+      "nextJobs": []
+    },
+    "beast_lord": {
+      "type": "magical",
+      "attackRange": 190,
+      "attackCooldownMult": 1,
+      "skills": {
+        "50": [
+          "beast_king_summon",
+          "primal_roar"
+        ],
+        "55": [
+          "wild_charge"
+        ],
+        "60": [
+          "pack_leader"
+        ],
+        "65": [
+          "wild_instinct"
+        ]
+      },
+      "nextJobs": []
+    },
+    "spirit_master": {
+      "type": "magical",
+      "attackRange": 210,
+      "attackCooldownMult": 0.95,
+      "skills": {
+        "50": [
+          "great_spirit_summon",
+          "spirit_lance"
+        ],
+        "55": [
+          "spirit_storm"
+        ],
+        "60": [
+          "spirit_communion"
+        ],
+        "65": [
+          "ethereal_veil"
+        ]
+      },
+      "nextJobs": []
+    },
+    "saint": {
+      "type": "magical",
+      "attackRange": 180,
+      "attackCooldownMult": 1,
+      "skills": {
+        "50": [
+          "holy_radiance"
+        ],
+        "55": [
+          "benediction"
+        ],
+        "60": [
+          "divine_grace"
+        ],
+        "65": [
+          "saintly_aura"
+        ]
+      },
+      "nextJobs": []
+    },
+    "war_priest": {
+      "type": "magical",
+      "attackRange": 110,
+      "attackCooldownMult": 0.95,
+      "skills": {
+        "50": [
+          "holy_smash"
+        ],
+        "55": [
+          "sanctified_strike"
+        ],
+        "60": [
+          "zealous_might"
+        ],
+        "65": [
+          "holy_resolve"
+        ]
+      },
+      "nextJobs": []
+    },
+    "shadow_priest": {
+      "type": "magical",
+      "attackRange": 200,
+      "attackCooldownMult": 1,
+      "skills": {
+        "50": [
+          "shadow_bolt"
+        ],
+        "55": [
+          "void_prison"
+        ],
+        "60": [
+          "dark_devotion"
+        ],
+        "65": [
+          "twilight_veil"
+        ]
+      },
+      "nextJobs": []
+    },
+    "master_smith": {
+      "type": "physical",
+      "attackRange": 95,
+      "attackCooldownMult": 0.9,
+      "skills": {
+        "50": [
+          "grand_slam"
+        ],
+        "55": [
+          "master_refine"
+        ]
+      },
+      "nextJobs": []
+    },
+    "alchemist": {
+      "type": "magical",
+      "attackRange": 180,
+      "attackCooldownMult": 0.95,
+      "skills": {
+        "50": [
+          "acid_spray"
+        ],
+        "55": [
+          "philosopher_stone"
+        ]
+      },
+      "nextJobs": []
+    },
+    "runemaster": {
+      "type": "magical",
+      "attackRange": 150,
+      "attackCooldownMult": 0.9,
+      "skills": {
+        "50": [
+          "rune_shield"
+        ],
+        "55": [
+          "enchanted_weapon"
+        ]
+      },
+      "nextJobs": []
+    }
+  }
+}

@@ -13,6 +13,8 @@ const MENU_ITEMS = [
     { icon: '🔮', label: 'Skl', key: 'K', color: '#533483', ui: 'skillManagerUI' },
     { icon: '🔨', label: 'Crf', key: 'B', color: '#ffaa00', ui: 'craftingUI' },
     { icon: '🏆', label: 'Ach', key: 'U', color: '#ffd700', ui: 'achievementUI' },
+    { icon: '📚', label: 'Dex', key: 'X', color: '#65c9a5', ui: 'monsterCodexUI' },
+    { icon: '📕', label: 'Gear', key: 'G', color: '#d5a85b', ui: 'equipmentCodexUI' },
     { icon: '🤝', label: 'Trd', key: 'R', color: '#44aaff', ui: 'tradeUI' },
     { icon: '👥', label: 'Pty', key: 'V', color: '#00ff00', ui: 'partyUI' },
     { icon: '💬', label: 'Chat', key: 'T', color: '#c080ff', ui: 'chatUI' },

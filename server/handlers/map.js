@@ -33,7 +33,20 @@ module.exports = function registerMapHandlers(socket, { enemyService, partyServi
 
         socket.data.map = mapKey;
         socket.join(`map:${mapKey}`);
-        players[playerId] = { x, y, map: mapKey, ...stats, summon: null };
+        socket.data.serverCooldowns ||= {};
+        socket.data.serverActions ||= {};
+        socket.data.serverMp = Number.isFinite(socket.data.serverMp)
+            ? socket.data.serverMp
+            : Number(socket.data.combatProfile?.mp) || 0;
+        players[playerId] = {
+            x, y, map: mapKey, ...stats, summon: null,
+            combatProfile: socket.data.combatProfile || null,
+            abyssRunBonuses: socket.data.abyssRunBonuses || null,
+            serverCooldowns: socket.data.serverCooldowns,
+            serverActions: socket.data.serverActions,
+            serverMp: socket.data.serverMp,
+            serverMpUpdatedAt: socket.data.serverMpUpdatedAt,
+        };
 
         // 最新の動的情報を送信
         socket.emit("currentPlayers", getPlayersOnMap(mapKey));
@@ -69,5 +82,13 @@ module.exports = function registerMapHandlers(socket, { enemyService, partyServi
 
         // 召喚獣は一旦リセットされる。維持する場合はクライアントがこのあと spawn を送る
         enterMap(data);
+    });
+
+    // 初回接続直後はRenderのコールドスタートや通信遅延で初期スナップショットを
+    // 取りこぼす場合があるため、クライアントからの再要求にも現在の敵一覧を返す。
+    socket.on("requestCurrentEnemies", () => {
+        const mapKey = socket.data.map;
+        if (!mapKey) return;
+        socket.emit("currentEnemies", enemyService.getEnemiesOnMap(mapKey));
     });
 };

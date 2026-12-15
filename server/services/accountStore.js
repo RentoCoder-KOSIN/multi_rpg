@@ -233,6 +233,30 @@ async function setSave(id, save) {
     return { ok: true, updatedAt };
 }
 
+function defaultCombatProfile() {
+    return {
+        level: 1, hp: 100, maxHp: 100, mp: 50, maxMp: 50,
+        atk: 10, def: 5, job: "none", activeSkills: [], unlockedSkills: [],
+    };
+}
+
+// Combat reads the last server-persisted character snapshot; socket payloads
+// may update position/resources, but cannot replace this combat profile.
+async function getCombatProfile(id) {
+    const account = await repo.getById(id);
+    if (!account?.save) return defaultCombatProfile();
+    const result = migrateSave(account.save);
+    // A malformed legacy save must never put this account on the permissive
+    // legacy damage path. Keep the save untouched and fail combat closed.
+    if (!result.ok) return defaultCombatProfile();
+    const stats = { ...result.save.stats };
+    if (!Number.isFinite(Number(stats.atk)) || Number(stats.atk) <= 0) stats.atk = Math.max(10, Number(stats.str || stats.int || 5) * 2);
+    if (!Number.isFinite(Number(stats.level)) || Number(stats.level) < 1) stats.level = 1;
+    if (!Array.isArray(stats.activeSkills)) stats.activeSkills = [];
+    if (!Array.isArray(stats.unlockedSkills)) stats.unlockedSkills = [];
+    return stats;
+}
+
 // 「最初から」を選んだとき用
 async function clearSave(id) {
     const found = await repo.setSave(id, null);
@@ -286,5 +310,5 @@ async function restoreAccount({ username, password, save }, ip = "") {
 
 module.exports = {
     load, flush, register, login, restore, changePassword,
-    verifyToken, setSave, clearSave, restoreAccount,
+    verifyToken, setSave, clearSave, restoreAccount, getCombatProfile,
 };

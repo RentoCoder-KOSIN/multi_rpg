@@ -2,6 +2,7 @@ const { players, playerToParty, enemies } = require("../state");
 const { findSocketByPlayerId } = require("../utils/socketUtils");
 const { ADMIN_PASSWORD } = require("../config");
 const { cleanJobId } = require("../utils/sanitize");
+const { authorizedAreaEffect } = require("../utils/combatAuthority");
 
 module.exports = function registerPlayerHandlers(socket, { io, partyService }) {
     const playerId = socket.data.playerId;
@@ -58,33 +59,31 @@ module.exports = function registerPlayerHandlers(socket, { io, partyService }) {
 
         const now = Date.now();
         if (now - lastAreaEffectAt < 500) return;
+        const authorized = authorizedAreaEffect(player.combatProfile, data.skillId, data.type);
+        if (!authorized) return;
         lastAreaEffectAt = now;
-
-        const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, Number(v) || 0));
-        const range = clamp(data.range, 0, 500);
-        const duration = clamp(data.duration, 0, 15000);
         const mapEnemies = enemies[mapKey];
-        if (!mapEnemies || range <= 0) return;
+        if (!mapEnemies || authorized.range <= 0) return;
 
         for (const enemy of Object.values(mapEnemies)) {
             const d = Math.hypot(enemy.x - player.x, enemy.y - player.y);
-            if (d > range) continue;
+            if (d > authorized.range) continue;
 
-            if (data.type === "provoke") {
-                if (duration > 0) {
+            if (authorized.type === "provoke") {
+                if (authorized.duration > 0) {
                     enemy.tauntTargetId = playerId;
-                    enemy.tauntUntil = now + duration;
+                    enemy.tauntUntil = now + authorized.duration;
                 }
-                if (data.pull === true && d > 40) {
+                if (authorized.pull && d > 40) {
                     // 術者の手前40pxまで、最大120px引き寄せる（重なって押し合わない距離を残す）
                     const move = Math.min(120, d - 40);
                     enemy.x += (player.x - enemy.x) / d * move;
                     enemy.y += (player.y - enemy.y) / d * move;
                     io.to(`map:${mapKey}`).emit("enemyMoved", { id: enemy.id, x: enemy.x, y: enemy.y, action: "chase" });
                 }
-            } else if (data.type === "smoke") {
-                enemy.missChance = clamp(data.missChance, 0, 0.9);
-                enemy.missUntil = now + duration;
+            } else if (authorized.type === "smoke") {
+                enemy.missChance = authorized.missChance;
+                enemy.missUntil = now + authorized.duration;
             }
         }
     });

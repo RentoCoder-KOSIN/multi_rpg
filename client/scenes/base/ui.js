@@ -33,6 +33,9 @@ import { bindAdminScene } from '../../ui/AdminUI.js';
 import { getUILayout } from '../../ui/UILayoutManager.js';
 import { createEnemyDebugUI } from '../../utils/enemyDebug.js';
 import BossHudUI from '../../ui/BossHudUI.js';
+import MonsterCodexUI from '../../ui/MonsterCodexUI.js';
+import EquipmentCodexUI from '../../ui/EquipmentCodexUI.js';
+import BuildPresetUI from '../../ui/BuildPresetUI.js';
 
 /**
  * Create the HUD and every window except Shop/Inventory/Party (created earlier in create()).
@@ -99,6 +102,12 @@ export function createGameUI(scene, config) {
     scene.reincarnationUI.createUI();
     scene.achievementUI = new AchievementUI(scene);
     scene.achievementUI.createUI();
+    scene.monsterCodexUI = new MonsterCodexUI(scene);
+    scene.monsterCodexUI.createUI();
+    scene.equipmentCodexUI = new EquipmentCodexUI(scene);
+    scene.equipmentCodexUI.createUI();
+    scene.buildPresetUI = new BuildPresetUI(scene);
+    scene.buildPresetUI.createUI();
     scene.tradeUI = new TradeUI(scene);
     scene.tradeUI.createUI();
     scene.keyGuideWindowUI = new KeyGuideWindowUI(scene);

@@ -5,6 +5,32 @@ import Player from '../entities/Player.js';
 import { areEffectsEnabled, isCameraShakeEnabled } from '../utils/effectsSettings.js';
 import { getSession, disableSaving, logout } from '../utils/saveStore.js';
 
+// 通常の敵はヒット時にだけ攻撃イベントが届くため、命中地点に短い斬撃と衝撃波を描く。
+function showEnemyAttackEffect(scene, attacker, target) {
+    if (!scene?.add?.graphics || !target?.active) return;
+    const dx = target.x - (attacker?.x ?? target.x - 1);
+    const dy = target.y - (attacker?.y ?? target.y);
+    const angle = Math.atan2(dy, dx);
+    const fx = scene.add.graphics().setPosition(target.x, target.y - 16).setDepth(target.y + 100);
+
+    fx.lineStyle(5, 0xff5638, 0.95);
+    fx.strokeCircle(0, 0, 20);
+    fx.lineStyle(3, 0xffe1a6, 0.95);
+    for (const offset of [-0.48, 0, 0.48]) {
+        const a = angle + Math.PI + offset;
+        const r1 = 8, r2 = 38;
+        fx.lineBetween(Math.cos(a) * r1, Math.sin(a) * r1, Math.cos(a) * r2, Math.sin(a) * r2);
+    }
+    scene.tweens.add({
+        targets: fx,
+        scale: 1.65,
+        alpha: 0,
+        duration: 240,
+        ease: 'Cubic.Out',
+        onComplete: () => fx.destroy()
+    });
+}
+
 export default class NetworkManager {
     constructor(scene) {
         this.scene = scene;
@@ -73,6 +99,9 @@ export default class NetworkManager {
                     y: this.scene.player?.y || 0,
                     ...this.getLocalStatsPayload()
                 });
+                // Renderのスリープ復帰時に初回の敵一覧を取りこぼしても、
+                // マップ参加の直後に再取得して表示を復旧する。
+                this.socket.emit("requestCurrentEnemies");
 
                 if (mapKey === 'lobby') {
                     console.log('[NetworkManager] Emitting lobbyJoin (already connected)');
@@ -89,6 +118,7 @@ export default class NetworkManager {
                     mapKey,
                     ...this.getLocalStatsPayload()
                 });
+                this.socket.emit("requestCurrentEnemies");
                 if (mapKey === 'lobby') {
                     console.log('[NetworkManager] Emitting lobbyJoin (already connected)');
                     this.socket.emit('lobbyJoin');
@@ -134,6 +164,8 @@ export default class NetworkManager {
                     ...this.getLocalStatsPayload()
                 });
             }
+            // 初回のcurrentEnemiesがコールドスタート等で欠落した場合の再同期。
+            this.socket.emit("requestCurrentEnemies");
 
             if (onConnected) onConnected();
         });
@@ -257,7 +289,7 @@ export default class NetworkManager {
         this.socket.on("enemySpawned", (data) => this.spawnEnemyFromServer(data));
         this.socket.on("enemyDefeated", (data) => {
             this.removeEnemyById(data.id);
-            if (data.type && this.callbacks.onEnemyKilled) {
+            if (data.rewardEligible !== false && data.type && this.callbacks.onEnemyKilled) {
                 this.callbacks.onEnemyKilled(data);
             }
         });
@@ -290,6 +322,12 @@ export default class NetworkManager {
                 e.maxHp = data.maxHp;
             }
         });
+        this.socket.on("combatResourceUpdate", (data) => {
+            if (Number.isFinite(Number(data?.mp)) && this.scene?.player?.stats) {
+                this.scene.player.stats.mp = Math.max(0, Math.min(this.scene.player.stats.maxMp, Number(data.mp)));
+                this.scene.player.saveStats?.();
+            }
+        });
         this.socket.on("enemyStatusChanged", (data) => {
             const enemy = this.enemies[data.id];
             enemy?.setServerStatus?.(data);
@@ -315,6 +353,7 @@ export default class NetworkManager {
 
                 if (nearestSummon) {
                     const s = nearestSummon.summon;
+                    showEnemyAttackEffect(this.scene, this.enemies[data.enemyId], s);
                     s.takeDamage(data.damage || 0);
 
                     // 身代わりエフェクト・テキスト
@@ -340,6 +379,7 @@ export default class NetworkManager {
 
             // プレイヤーにダメージを与える
             if (player.takeDamage) {
+                showEnemyAttackEffect(this.scene, this.enemies[data.enemyId], player);
                 // 攻撃エフェクト（カメラシェイク）
                 if (isCameraShakeEnabled(this.scene) && this.scene?.cameras?.main) {
                     this.scene.cameras.main.shake(50, 0.002);

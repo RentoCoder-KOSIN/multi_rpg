@@ -4,6 +4,12 @@ import { getLevelDiffMultiplier } from "../utils/levelScaling.js";
 import { areEffectsEnabled } from "../utils/effectsSettings.js";
 import { COMBAT_CONFIG } from "../gameConstants.js";
 
+let summonHitSequence = 0;
+function summonCombatMeta() {
+    summonHitSequence = (summonHitSequence + 1) % 1_000_000;
+    return { skillId: 'summon_attack', actionId: `${Date.now().toString(36)}-s${summonHitSequence.toString(36)}` };
+}
+
 export default class SummonedBeast extends Phaser.Physics.Arcade.Sprite {
     constructor(scene, x, y, owner, type = "normal", skillLevel = 1) {
         // type: 'normal', 'mega', 'demon_lord', 'undead_knight', 'beast_king', 'great_spirit'
@@ -301,7 +307,7 @@ export default class SummonedBeast extends Phaser.Physics.Arcade.Sprite {
                             ),
                     );
 
-                    this.target.takeDamage(damage, this.owner);
+                    this.target.takeDamage(damage, this.owner, null, null, summonCombatMeta());
 
                     // クリティカル演出
                     if (isCrit) {
@@ -434,7 +440,7 @@ export default class SummonedBeast extends Phaser.Physics.Arcade.Sprite {
                     getLevelDiffMultiplier(this.level, this.target.level ?? 1),
             );
 
-            this.target.takeDamage(damage, this.owner);
+            this.target.takeDamage(damage, this.owner, null, null, summonCombatMeta());
             // 通常攻撃のクールダウン判定は scene.time.now（Phaserのシーン内時間）を
             // 基準にしている。ここで Date.now()（実時間のUnixミリ秒）を代入すると、
             // 桁違いに大きい値になり「now - lastAttackTime」が恒久的に大きな負の数

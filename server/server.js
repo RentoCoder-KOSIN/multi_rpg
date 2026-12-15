@@ -15,6 +15,7 @@ const { getPublicMaps } = require("./data/maps");
 const { warnAboutContent } = require("./utils/validateContent");
 const accounts = require("./services/accountStore");
 const db = require("./services/db");
+const { players } = require("./state");
 
 const app = express();
 const server = http.createServer(app);
@@ -84,7 +85,24 @@ async function handleSave(req, res) {
     const who = await accounts.verifyToken(tokenOf(req));
     if (!who) return res.status(401).json({ error: "ログインが必要です" });
     const { stats, quests } = req.body || {};
-    sendResult(res, await accounts.setSave(who.id, { stats, quests }));
+    const result = await accounts.setSave(who.id, { stats, quests });
+    if (result.ok) {
+        const profile = await accounts.getCombatProfile(who.id);
+        const player = players[who.id];
+        if (player) {
+            player.combatProfile = profile;
+            const savedMp = Math.max(0, Math.min(Number(profile?.maxMp) || 0, Number(profile?.mp) || 0));
+            player.serverMp = Number.isFinite(player.serverMp) ? Math.min(player.serverMp, savedMp) : savedMp;
+            player.serverMpUpdatedAt ||= Date.now();
+        }
+        const active = [...io.sockets.sockets.values()].find(s => s.data.playerId === who.id);
+        if (active) {
+            active.data.combatProfile = profile;
+            active.data.serverMp = player?.serverMp ?? Math.max(0, Number(profile?.mp) || 0);
+            active.data.serverMpUpdatedAt = player?.serverMpUpdatedAt || Date.now();
+        }
+    }
+    sendResult(res, result);
 }
 app.put("/api/save", handleSave);
 app.post("/api/save", handleSave);

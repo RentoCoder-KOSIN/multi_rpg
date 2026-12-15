@@ -24,7 +24,9 @@ export function registerNetworkCallbacks(scene) {
     const net = scene.networkManager;
 
     net.setCallback('onPlayerAdded', (id, px, py) => addOtherPlayer(scene, id, px, py));
-    net.setCallback('onEnemySpawned', (enemyData) => spawnEnemyFromServer(scene, enemyData));
+    net.setCallback('onEnemySpawned', (enemyData) => {
+        return spawnEnemyFromServer(scene, enemyData);
+    });
     net.setCallback('onEnemyKilled', (enemyData) => handleEnemyKilled(scene, enemyData));
     net.setCallback('onEnemyAttackTelegraph', (data) => showBossAttackTelegraph(scene, data));
     net.setCallback('onSummonUpdate', (data) => handleSummonUpdate(scene, data));
@@ -118,6 +120,7 @@ function handleEnemyKilled(scene, enemyData) {
         const gold = enemyData.gold || 0;
         const drops = enemyData.drops || [];
 
+        recordMonsterEncounter(scene.player, enemyData.type, { defeated: true, drops });
         onEnemyKill(scene.player);
 
         if (exp > 0) scene.player.gainExp(exp, enemyData.level);

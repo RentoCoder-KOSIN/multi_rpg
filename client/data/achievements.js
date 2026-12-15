@@ -3,6 +3,36 @@
  * secret: true の実績は未達成時に「???」として伏せられる（めずらしい実績）
  */
 export const ACHIEVEMENTS = {
+    codex_10: {
+        id: 'codex_10',
+        name: '野外観察者',
+        description: '10種類のモンスターを発見した',
+        reqText: 'モンスター図鑑を10種発見',
+        title: '【野外観察者】',
+        titleColor: '#65c9a5',
+        condition: { type: 'monsterDiscovery', value: 10 }
+    },
+    codex_30: {
+        id: 'codex_30',
+        name: '魔物研究家',
+        description: '30種類のモンスターを発見した',
+        reqText: 'モンスター図鑑を30種発見',
+        title: '【魔物研究家】',
+        titleColor: '#8de0c0',
+        condition: { type: 'monsterDiscovery', value: 30 }
+    },
+    gear_codex_10: {
+        id: 'gear_codex_10', name: '装備蒐集家',
+        description: '装備を10種類発見した', reqText: '装備図鑑を10種類発見',
+        title: '【装備蒐集家】', titleColor: '#d5a85b',
+        condition: { type: 'equipmentDiscovery', value: 10 }
+    },
+    gear_codex_30: {
+        id: 'gear_codex_30', name: '秘宝の探究者',
+        description: '装備を30種類発見した', reqText: '装備図鑑を30種類発見',
+        title: '【秘宝の探究者】', titleColor: '#f1cf8b',
+        condition: { type: 'equipmentDiscovery', value: 30 }
+    },
     // === 戦闘実績 ===
     first_blood: {
         id: 'first_blood',

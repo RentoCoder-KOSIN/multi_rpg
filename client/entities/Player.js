@@ -17,6 +17,7 @@ import { migrateEquipmentIdentity } from "../utils/equipmentIdentity.mjs";
 import { onEnemyKill, onGoldEarned, onJobUnlocked, checkAchievements } from "../systems/achievementTracker.js";
 import { findMap } from "../data/maps.js";
 import { OPTION_POOL } from "../data/randomOptions.js";
+import { recordEquipmentDiscovery } from "../systems/equipmentCodex.js";
 
 // 状態異常の基本持続時間（ms）。武器の属性付与などから発生する。
 const STATUS_DURATIONS = {
@@ -144,7 +145,7 @@ export default class Player extends Phaser.Physics.Arcade.Sprite {
             // 制限解除は段階制。旧「全解除」セーブはLv100解除済みとして移行する。
             equipmentCapLevel: saved.equipmentCapUnlocked ? 100 : (saved.equipmentCapLevel || 0),
             tutorialFlags: (saved.tutorialFlags && typeof saved.tutorialFlags === 'object') ? { ...saved.tutorialFlags } : {},
-            inventory: saved.inventory || [],
+            inventory: Array.isArray(saved.inventory) ? [...saved.inventory] : [],
             // 開けた宝箱の記録（"マップ名:オブジェクトID" の配列）。1人1回だけ開けられるようにする
             openedChests: Array.isArray(saved.openedChests) ? [...saved.openedChests] : [],
             // 鍛冶屋で武器/防具(アイテムID)に付与した属性。 { itemId: 'fire' | 'water' | ... }
@@ -158,6 +159,9 @@ export default class Player extends Phaser.Physics.Arcade.Sprite {
             equipment: { weapon: null, armor: null, relic: null, ...(saved.equipment || {}) },
             equipmentOptions: { ...(saved.equipmentOptions || {}) },
             equipmentUid: { ...(saved.equipmentUid || {}) },
+            equipmentCodex: (saved.equipmentCodex && typeof saved.equipmentCodex === 'object' && !Array.isArray(saved.equipmentCodex))
+                ? { ...saved.equipmentCodex } : {},
+            buildPresets: Array.isArray(saved.buildPresets) ? saved.buildPresets.slice(0, 3) : [null, null, null],
             // 強化レベル: アイテムIDごとに管理（装備変更で他装備がMAXにならないよう個別保持）
             itemEnhanceLevels: (saved.itemEnhanceLevels && typeof saved.itemEnhanceLevels === 'object')
                 ? { ...saved.itemEnhanceLevels }
@@ -206,6 +210,11 @@ export default class Player extends Phaser.Physics.Arcade.Sprite {
         this.stats.inventory = identity.inventory;
         this.stats.equipmentUid = identity.equipmentUid;
         this.stats.itemEnhanceLevels = identity.itemEnhanceLevels;
+        // Legacy inventory and equipped gear become discovered without changing ownership.
+        for (const entry of this.stats.inventory) {
+            recordEquipmentDiscovery(this.stats, typeof entry === 'string' ? entry : entry?.id, ITEMS);
+        }
+        Object.values(this.stats.equipment || {}).forEach(itemId => recordEquipmentDiscovery(this.stats, itemId, ITEMS));
 
         // 輪廻転生したプレイヤー（または既に転生スキルがある場合）、集めたスキルを確実に復元・同期
         if (this.stats.reincarnationCount > 0 || this.stats.reincarnatedSkills.length > 0) {
@@ -255,6 +264,7 @@ export default class Player extends Phaser.Physics.Arcade.Sprite {
         }
 
         this.applyEquipmentStats(); // 装備中のステータスを反映
+        checkAchievements(this);
 
         this.saveStats();
     }
@@ -594,6 +604,8 @@ export default class Player extends Phaser.Physics.Arcade.Sprite {
     addItem(itemId, amount = 1, monsterLevel = null, rolledOptions = null) {
         if (!this.isLocal || !ITEMS[itemId]) return;
         const itemDef = ITEMS[itemId];
+        recordEquipmentDiscovery(this.stats, itemId, ITEMS);
+        checkAchievements(this);
 
         // 武器と防具・装飾品以外はスタック可能
         const isStackable = itemDef.type !== 'weapon' && itemDef.type !== 'armor' && itemDef.type !== 'accessory';

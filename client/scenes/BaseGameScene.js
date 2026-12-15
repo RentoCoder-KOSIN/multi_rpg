@@ -34,6 +34,7 @@ import {
     updateEnemyContactDamage,
     regenerateMp,
     syncPlayerStats,
+    updateMonsterCodexDiscoveries,
     updateRemotePlayerNameTags,
     updateActiveSummons
 } from './base/frameUpdate.js';
@@ -281,6 +282,7 @@ export default class BaseGameScene extends Phaser.Scene {
 
         updateChests(this);
         updateEnemyContactDamage(this);
+        updateMonsterCodexDiscoveries(this, time);
 
         this.player.updateBuffs();
         regenerateMp(this, time);

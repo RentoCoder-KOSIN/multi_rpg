@@ -142,6 +142,12 @@ const FREEZE_DURATION_MS = 3000;
 const PARALYZE_DURATION_MS = 2500;
 const POISON_TICK_MS = 1000;
 const POISON_TICKS = 5;
+let combatActionSequence = 0;
+
+function createCombatMeta(skillId) {
+    combatActionSequence = (combatActionSequence + 1) % 1_000_000;
+    return { skillId, actionId: `${Date.now().toString(36)}-${combatActionSequence.toString(36)}` };
+}
 
 // アンデブ系（エクソシズムなどの特効対象）。Enemy.type の文字列で判定する
 const UNDEAD_ENEMY_TYPES = ['skeleton', 'ghost'];
@@ -209,7 +215,7 @@ function applyPoisonDot(scene, enemy, player, tickDamage) {
                 timer.remove();
                 return;
             }
-            enemy.takeDamage(tickDamage, player, null);
+            enemy.takeDamage(tickDamage, player, null, null, createCombatMeta('dot_poison'));
             if (ticksLeft <= 0) timer.remove();
         }
     });
@@ -243,7 +249,7 @@ function applyBurnDot(scene, enemy, player, tickDamage) {
                 timer.remove();
                 return;
             }
-            enemy.takeDamage(tickDamage, player, null, { color: '#ff4400' });
+            enemy.takeDamage(tickDamage, player, null, { color: '#ff4400' }, createCombatMeta('dot_burn'));
             if (ticksLeft <= 0) timer.remove();
         }
     });
@@ -286,7 +292,7 @@ function applyBleedDot(scene, enemy, player) {
         callback: () => {
             ticksLeft--;
             if (!enemy || !enemy.active) { timer.remove(); return; }
-            enemy.takeDamage(tickDmg, player, null, { color: '#ff0033' });
+            enemy.takeDamage(tickDmg, player, null, { color: '#ff0033' }, createCombatMeta('dot_bleed'));
             if (ticksLeft <= 0) timer.remove();
         }
     });
@@ -494,6 +500,7 @@ export function performBasicAttack(scene) {
     player.facingDirection = (nearest.x < player.x) ? -1 : 1;
 
     showAttackRangeRing(scene, player, attackRange);
+    const combatMeta = createCombatMeta('basic_attack');
 
     // 同じマップのパーティメンバーへ通常攻撃エフェクトを共有
     if (scene.networkManager) {
@@ -520,7 +527,7 @@ export function performBasicAttack(scene) {
                 } else if (damageData.isParalyze || isStun) {
                     effects.paralyzeMs = isStun ? 2500 : PARALYZE_DURATION_MS;
                 }
-                enemy.takeDamage(damage, player, Object.keys(effects).length ? effects : null, buildHitInfo(damageData));
+                enemy.takeDamage(damage, player, Object.keys(effects).length ? effects : null, buildHitInfo(damageData), combatMeta);
                 enemy.lastHitTime = scene.time.now;
 
                 applyHitEffects(scene, enemy, player, damageData);
@@ -854,6 +861,7 @@ export function usePlayerSkill(scene, skillId) {
     // スモークボム: 周囲の敵の命中率を下げる（敵の攻撃判定はサーバー側なのでサーバーへ通知）
     if (skill.effect?.smoke && scene.networkManager && skill.effect.smokeEnemyMissChance) {
         scene.networkManager.sendAreaEffect({
+            skillId,
             type: 'smoke',
             range: skill.range || 200,
             duration: skill.effect.buffDuration || 8000,
@@ -894,6 +902,7 @@ export function usePlayerSkill(scene, skillId) {
     // 見た目だけ動かしており、サーバー管理の敵には何の効果も無かった。
     if (scene.networkManager && (skill.effect?.taunt || skill.effect?.pullEnemies)) {
         scene.networkManager.sendAreaEffect({
+            skillId,
             type: 'provoke',
             range: skill.range || 350,
             duration: skill.effect.taunt ? (skill.effect.tauntDuration || 8000) : 0,
@@ -1104,6 +1113,7 @@ function giveBuff(scene, target, targetId, buffType, value, duration) {
 // （skill.maxTargets があれば近い順にその数まで）に当てる。
 function applyDamageSkill(scene, skill, { enemies, range, rangeType, direction, damageMultiplier, origin = null }) {
     const player = scene.player;
+    const combatMeta = createCombatMeta(skill.id);
 
     const targets = selectSkillTargets(origin || player, skill, { enemies, range, rangeType, direction });
 
@@ -1141,7 +1151,7 @@ function applyDamageSkill(scene, skill, { enemies, range, rangeType, direction, 
                     damage = Math.ceil(damage * skill.effect.vsUndead);
                 }
 
-                enemy.takeDamage(damage, player, Object.keys(statusEffects).length ? statusEffects : null, buildHitInfo(damageData));
+                enemy.takeDamage(damage, player, Object.keys(statusEffects).length ? statusEffects : null, buildHitInfo(damageData), combatMeta);
 
                 applyHitEffects(scene, enemy, player, {
                     ...damageData,

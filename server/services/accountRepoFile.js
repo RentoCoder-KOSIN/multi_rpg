@@ -6,16 +6,32 @@ const { ACCOUNTS_PATH } = require("../config");
 
 let db = { accounts: {} }; // usernameLower -> account
 let saveTimer = null;
+const BACKUP_PATH = ACCOUNTS_PATH + ".bak";
+
+function parseDatabase(filePath) {
+    const parsed = JSON.parse(fs.readFileSync(filePath, "utf8"));
+    if (!parsed || typeof parsed !== "object" || !parsed.accounts || typeof parsed.accounts !== "object" || Array.isArray(parsed.accounts)) {
+        throw new Error("invalid account database structure");
+    }
+    return parsed;
+}
 
 function writeNow() {
     saveTimer = null;
     const tmp = ACCOUNTS_PATH + ".tmp";
     try {
         fs.mkdirSync(path.dirname(ACCOUNTS_PATH), { recursive: true });
-        fs.writeFileSync(tmp, JSON.stringify(db));
+        const content = JSON.stringify(db);
+        fs.writeFileSync(tmp, content, { mode: 0o600 });
         fs.renameSync(tmp, ACCOUNTS_PATH);
+        // Back up the newly committed state. A failure here must not misreport
+        // the already completed primary save as failed.
+        try { fs.copyFileSync(ACCOUNTS_PATH, BACKUP_PATH); }
+        catch (backupError) { console.error("[accounts] backup write failed:", backupError.message); }
     } catch (err) {
         console.error("[accounts] write failed:", err.message);
+        try { if (fs.existsSync(tmp)) fs.unlinkSync(tmp); } catch (_) { /* best effort cleanup */ }
+        throw err;
     }
 }
 
@@ -26,7 +42,9 @@ function scheduleWrite(immediate = false) {
         writeNow();
         return;
     }
-    if (!saveTimer) saveTimer = setTimeout(writeNow, 1500);
+    if (!saveTimer) saveTimer = setTimeout(() => {
+        try { writeNow(); } catch (_) { /* failure is logged; next save/flush retries */ }
+    }, 1500);
 }
 
 function findById(id) {
@@ -37,15 +55,24 @@ module.exports = {
     name: "file",
 
     async init() {
-        try {
-            if (fs.existsSync(ACCOUNTS_PATH)) {
-                const parsed = JSON.parse(fs.readFileSync(ACCOUNTS_PATH, "utf8"));
-                if (parsed && parsed.accounts) db = parsed;
+        if (fs.existsSync(ACCOUNTS_PATH)) {
+            try {
+                db = parseDatabase(ACCOUNTS_PATH);
+            } catch (primaryError) {
+                try {
+                    const recovered = parseDatabase(BACKUP_PATH);
+                    try { fs.renameSync(ACCOUNTS_PATH, ACCOUNTS_PATH + ".broken-" + Date.now()); } catch (_) { /* preserve when possible */ }
+                    db = recovered;
+                    writeNow();
+                    console.warn("[accounts] restored account data from backup after primary file corruption");
+                } catch (backupError) {
+                    console.error("[accounts] primary and backup are unreadable; refusing to start with an empty account store");
+                    throw new Error("account data recovery failed", { cause: primaryError });
+                }
             }
-        } catch (err) {
-            // 壊れたファイルを上書きして全アカウントを失わないよう、退避してから空で開始する
-            console.error("[accounts] load failed:", err.message);
-            try { fs.copyFileSync(ACCOUNTS_PATH, ACCOUNTS_PATH + ".broken-" + Date.now()); } catch (_) { /* ignore */ }
+        } else if (fs.existsSync(BACKUP_PATH)) {
+            db = parseDatabase(BACKUP_PATH);
+            writeNow();
         }
         return Object.keys(db.accounts).length;
     },
@@ -57,24 +84,27 @@ module.exports = {
         const key = account.username.toLowerCase();
         if (db.accounts[key]) return false;
         db.accounts[key] = account;
-        scheduleWrite(true);
+        try { scheduleWrite(true); } catch (err) { delete db.accounts[key]; throw err; }
         return true;
     },
 
     async updateCredentials(id, salt, hash) {
         const a = findById(id);
         if (!a) return;
+        const previousSalt = a.salt;
+        const previousHash = a.hash;
         a.salt = salt;
         a.hash = hash;
-        scheduleWrite(true);
+        try { scheduleWrite(true); } catch (err) { a.salt = previousSalt; a.hash = previousHash; throw err; }
     },
 
     async setSave(id, save) {
         const a = findById(id);
         if (!a) return false;
+        const previousSave = a.save;
         a.save = save;
-        // 「最初から」(save=null)は即時、通常のセーブはまとめて書く
-        scheduleWrite(save === null);
+        // A successful save response now means the atomic file replacement completed.
+        try { scheduleWrite(true); } catch (err) { a.save = previousSave; throw err; }
         return true;
     },
 

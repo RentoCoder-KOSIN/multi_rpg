@@ -129,6 +129,9 @@ function createAbyssService({ io, enemyService, partyService }) {
         if (room.emptyTimer) clearTimeout(room.emptyTimer);
         enemyService.clearEnemies(room.instanceKey);
         room.members.forEach(id => {
+            if (players[id]) players[id].abyssRunBonuses = null;
+            const memberSocket = findSocketByPlayerId(io, id);
+            if (memberSocket) memberSocket.data.abyssRunBonuses = null;
             if (playerToAbyssRoom[id] === room.id) delete playerToAbyssRoom[id];
         });
         if (abyssRooms[room.id] === room) delete abyssRooms[room.id];
@@ -228,6 +231,16 @@ function createAbyssService({ io, enemyService, partyService }) {
         if (!room) return { ok: true };
 
         const name = playerNames[playerId] || "Unknown";
+        const runResult = room.status === "started" ? {
+            floor: room.floor,
+            cleared: room.cleared,
+            durationMs: Math.max(0, Date.now() - (room.startedAt || room.createdAt)),
+            boons: [...(room.runBoons[playerId] || [])],
+            partySize: room.participants.length || room.members.length,
+        } : null;
+        if (players[playerId]) players[playerId].abyssRunBonuses = null;
+        const leavingSocket = findSocketByPlayerId(io, playerId);
+        if (leavingSocket) leavingSocket.data.abyssRunBonuses = null;
         delete playerToAbyssRoom[playerId];
         room.members = room.members.filter(id => id !== playerId);
 
@@ -240,7 +253,7 @@ function createAbyssService({ io, enemyService, partyService }) {
                 room.emptyTimer = setTimeout(() => destroyRoom(room), EMPTY_RUN_GRACE_MS);
                 if (room.emptyTimer.unref) room.emptyTimer.unref();
             }
-            return { ok: true };
+            return { ok: true, runResult };
         }
 
         let lastEvent = { type: "left", name };
@@ -249,7 +262,7 @@ function createAbyssService({ io, enemyService, partyService }) {
             lastEvent = { type: "hostChanged", name, newHostName: playerNames[room.hostId] || "Unknown" };
         }
         broadcastRoomUpdate(room, lastEvent);
-        return { ok: true };
+        return { ok: true, runResult };
     }
 
     /** ホストが開始する。以降は新しいメンバーを受け入れない */
@@ -260,6 +273,7 @@ function createAbyssService({ io, enemyService, partyService }) {
         if (room.hostId !== playerId) return { ok: false, error: "開始できるのはホストだけです" };
 
         room.status = "started";
+        room.startedAt = Date.now();
         room.participants = [...room.members];
         spawnFloor(room, 1);
 
@@ -322,11 +336,15 @@ function createAbyssService({ io, enemyService, partyService }) {
 
         offer.selected = true;
         room.runBoons[playerId] = [...(room.runBoons[playerId] || []), { id: boon.id, name: boon.name }];
+        const bonuses = floors.getRunBoonBonuses(room.runBoons[playerId]);
+        if (players[playerId]) players[playerId].abyssRunBonuses = bonuses;
+        const activeSocket = findSocketByPlayerId(io, playerId);
+        if (activeSocket) activeSocket.data.abyssRunBonuses = bonuses;
         const payload = {
             floor: room.floor,
             boon,
             boons: room.runBoons[playerId],
-            bonuses: floors.getRunBoonBonuses(room.runBoons[playerId]),
+            bonuses,
         };
         findSocketByPlayerId(io, playerId)?.emit("abyssBoonChosen", payload);
         return { ok: true, ...payload };

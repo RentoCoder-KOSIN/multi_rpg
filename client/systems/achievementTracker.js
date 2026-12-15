@@ -40,6 +40,12 @@ export function checkAchievements(player) {
             case 'enhance':
                 progress = Math.max(0, ...(Object.values(stats.enhanceLevels || {})));
                 break;
+            case 'monsterDiscovery':
+                progress = Object.values(stats.monsterCodex || {}).filter(entry => entry?.seen).length;
+                break;
+            case 'equipmentDiscovery':
+                progress = Object.keys(stats.equipmentCodex || {}).length;
+                break;
             default:
                 return;
         }

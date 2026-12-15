@@ -1,12 +1,27 @@
 // Per-frame logic split out of BaseGameScene.update().
 import PlayerNameUI from '../../ui/PlayerNameUI.js';
 import { getLevelDiffMultiplier } from '../../utils/levelScaling.js';
+import { recordMonsterEncounter } from '../../systems/monsterCodex.js';
 
 const ENEMY_TOUCH_DISTANCE = 35;
 const ENEMY_TOUCH_COOLDOWN_MS = 1000;
 const MP_REGEN_INTERVAL_MS = 1000;
 const SUMMON_POSITION_SYNC_MS = 100;
 const STATS_SYNC_INTERVAL_MS = 500;
+const CODEX_SCAN_INTERVAL_MS = 600;
+const CODEX_SIGHT_RANGE = 520;
+
+/** Reveal only enemies close enough to meet, not every enemy in a map snapshot. */
+export function updateMonsterCodexDiscoveries(scene, time) {
+    if (scene._lastMonsterCodexScan && time - scene._lastMonsterCodexScan < CODEX_SCAN_INTERVAL_MS) return;
+    scene._lastMonsterCodexScan = time;
+    const player = scene.player;
+    if (!player?.active) return;
+    Object.values(scene.networkManager?.getEnemies() || {}).forEach(enemy => {
+        if (!enemy?.active || Math.hypot(enemy.x - player.x, enemy.y - player.y) > CODEX_SIGHT_RANGE) return;
+        recordMonsterEncounter(player, enemy.type);
+    });
+}
 
 /**
  * Melee-range contact damage — LOCAL (non server-managed) enemies only.

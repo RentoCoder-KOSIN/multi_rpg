@@ -36,6 +36,12 @@ function registerConnectionHandler(ctx) {
 
         socket.data.playerId = who.id;
         socket.data.username = who.username;
+        try {
+            socket.data.combatProfile = await accounts.getCombatProfile(who.id);
+        } catch (err) {
+            console.error("[combat] profile load failed:", err.message);
+            return next(new Error("server_error"));
+        }
         next();
     });
 

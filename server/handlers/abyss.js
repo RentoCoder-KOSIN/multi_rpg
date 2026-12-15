@@ -5,6 +5,7 @@
 //   abyssStart   ホストが開始する（ack: { ok, error }）
 //   abyssAdvance 階層クリア後、ポータルに触れて次の階へ進む（{ floor }）
 //   abyssSync    今の階層の状態を取得する（ack: { ok, floor, cleared, remaining, room }）
+const { players } = require("../state");
 module.exports = function registerAbyssHandlers(socket, { abyssService }) {
     const playerId = socket.data.playerId;
     const reply = (ack, result) => { if (typeof ack === "function") ack(result); };
@@ -26,7 +27,12 @@ module.exports = function registerAbyssHandlers(socket, { abyssService }) {
     });
 
     socket.on("abyssSync", (_data, ack) => {
-        reply(ack, abyssService.sync(playerId));
+        const result = abyssService.sync(playerId);
+        if (result.ok) {
+            socket.data.abyssRunBonuses = result.runBoonBonuses || null;
+            if (players[playerId]) players[playerId].abyssRunBonuses = socket.data.abyssRunBonuses;
+        }
+        reply(ack, result);
     });
 
     socket.on("abyssChooseBoon", (data, ack) => {

@@ -68,6 +68,21 @@ export function registerInputHandlers(scene) {
         }
     });
 
+    // X: モンスター図鑑
+    scene.input.keyboard.on('keydown-X', () => {
+        if (!scene.dialogue?.isTalking && !scene.chatUI?.isOpen) scene.monsterCodexUI?.toggle();
+    });
+
+    // G: 発見した装備のコレクション履歴
+    scene.input.keyboard.on('keydown-G', () => {
+        if (!scene.dialogue?.isTalking && !scene.chatUI?.isOpen) scene.equipmentCodexUI?.toggle();
+    });
+
+    // Z: 拠点でビルドを保存・切り替え
+    scene.input.keyboard.on('keydown-Z', () => {
+        if (!scene.dialogue?.isTalking && !scene.chatUI?.isOpen) scene.buildPresetUI?.toggle();
+    });
+
     // Y/N: トレード申請の承認/拒否、無限の深淵の待機室への参加/見送り
     // （NPCとの会話中・チャット入力中は、その画面のY/Nを優先して反応しない）
     const abyssInviteKeyAllowed = () =>
@@ -158,6 +173,12 @@ function closeTopWindow(scene) {
         scene.reincarnationUI.toggle();
     } else if (scene.achievementUI && scene.achievementUI.isOpen) {
         scene.achievementUI.toggle();
+    } else if (scene.equipmentCodexUI && scene.equipmentCodexUI.isOpen) {
+        scene.equipmentCodexUI.toggle();
+    } else if (scene.buildPresetUI && scene.buildPresetUI.isOpen) {
+        scene.buildPresetUI.toggle();
+    } else if (scene.monsterCodexUI && scene.monsterCodexUI.isOpen) {
+        scene.monsterCodexUI.toggle();
     } else if (scene.keyGuideWindowUI && scene.keyGuideWindowUI.isOpen) {
         scene.keyGuideWindowUI.toggle();
     } else if (scene.tradeUI && scene.tradeUI.isOpen) {
