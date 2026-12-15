@@ -55,9 +55,9 @@ export const UI_LAYOUT = {
         size: { w: 280, h: 50 }
     },
 
-    // Minimap: bottom-left corner (the player HUD takes the top-left).
+    // Minimap: top-right corner. The bottom-left is reserved for the mobile movement pad.
     minimap: {
-        anchor: 'bottom-left',
+        anchor: 'top-right',
         margin: { x: 15, y: 15 },
         size: { w: 140, h: 140 }
     },

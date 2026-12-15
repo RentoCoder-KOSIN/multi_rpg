@@ -149,6 +149,14 @@ canvas {
     .activity-panel { flex-basis: min(30vh, 210px); }
 }
 
+/* Mobile action RPG layout: keep the play field clear for movement and skills. */
+@media (max-width: 700px) {
+    #game-sidebar,
+    #game-sidebar.is-active {
+        display: none;
+    }
+}
+
 @media (max-height: 520px) {
     #game-sidebar.is-active { width: min(240px, 42vw); }
     .game-side-panel { padding: 9px; }
