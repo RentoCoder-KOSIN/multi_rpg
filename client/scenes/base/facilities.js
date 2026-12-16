@@ -45,6 +45,16 @@ export function getActiveFacility(scene) {
 export function setupFacilities(scene) {
     const objects = findFacilityObjects(scene);
     scene.facilityZones = [];
+
+    // Phaser の Scene インスタンスはマップ移動後も使い回される。前回の訪問で作って破棄済みの
+    // 施設UI（ギルド掲示板など）が scene に残っていると、再訪時にそれを開いて
+    // 破棄済みの Text を更新し、"reading 'cut'" になる。毎回作り直す。
+    Object.keys(UI_FACTORIES).forEach((uiKey) => {
+        const old = scene[uiKey];
+        if (old) { try { old.destroy?.(); } catch (e) { /* 既に破棄済み */ } }
+        scene[uiKey] = null;
+    });
+
     if (!objects.length) return;
 
     const key = scene.input.keyboard.addKey(FACILITY_INTERACT_KEY);

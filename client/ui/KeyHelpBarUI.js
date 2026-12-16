@@ -40,6 +40,7 @@ export default class KeyHelpBarUI {
         this.container.add([btnBg, btnTxt]);
 
         this.scene.scale.on('resize', this.onResize, this);
+        this.scene.events.once('shutdown', () => this.destroy());
     }
 
     onResize(gameSize) {

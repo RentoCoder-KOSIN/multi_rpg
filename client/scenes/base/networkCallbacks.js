@@ -24,18 +24,25 @@ import { showBossAttackTelegraph } from '../../systems/bossTelegraph.js';
 export function registerNetworkCallbacks(scene) {
     const net = scene.networkManager;
 
-    net.setCallback('onPlayerAdded', (id, px, py) => addOtherPlayer(scene, id, px, py));
-    net.setCallback('onEnemySpawned', (enemyData) => {
-        return spawnEnemyFromServer(scene, enemyData);
-    });
-    net.setCallback('onEnemyKilled', (enemyData) => handleEnemyKilled(scene, enemyData));
-    net.setCallback('onEnemyAttackTelegraph', (data) => showBossAttackTelegraph(scene, data));
-    net.setCallback('onSummonUpdate', (data) => handleSummonUpdate(scene, data));
+    // マップ移動の最中（旧シーンが shutdown した後、新シーンの create 前）にも、通信イベントは届く。
+    // NetworkManager は旧シーンのコールバックを保持したままなので、そのまま実行すると
+    // 破棄済みの Text / UI を更新して "Cannot read properties of null (reading 'cut')" になる。
+    // 旧シーンのUIを触るコールバックは、シーンが生きている間だけ実行する。
+    const isLive = () => !!scene.sys?.settings && scene.sys.settings.status < Phaser.Scenes.SHUTDOWN;
+    const whenLive = (fn) => (...args) => (isLive() ? fn(...args) : undefined);
 
-    net.setCallback('onPartyUpdate', (data) => {
+    net.setCallback('onPlayerAdded', whenLive((id, px, py) => addOtherPlayer(scene, id, px, py)));
+    net.setCallback('onEnemySpawned', whenLive((enemyData) => {
+        return spawnEnemyFromServer(scene, enemyData);
+    }));
+    net.setCallback('onEnemyKilled', (enemyData) => handleEnemyKilled(scene, enemyData));
+    net.setCallback('onEnemyAttackTelegraph', whenLive((data) => showBossAttackTelegraph(scene, data)));
+    net.setCallback('onSummonUpdate', whenLive((data) => handleSummonUpdate(scene, data)));
+
+    net.setCallback('onPartyUpdate', whenLive((data) => {
         if (scene.partyUI) scene.partyUI.updatePartyData(data);
         if (scene.partyHUD) scene.partyHUD.updatePartyData(data);
-    });
+    }));
     net.setCallback('onPartyInvited', (data) => {
         const accept = confirm(`${data.fromName} から「${data.partyName || "Party"}」へ招待されました。参加しますか？`);
         if (accept) {
@@ -43,11 +50,11 @@ export function registerNetworkCallbacks(scene) {
             if (password !== null) net.joinParty(data.partyId, password);
         }
     });
-    net.setCallback('onPartyList', (list) => scene.partyUI?.updatePartyList(list));
-    net.setCallback('onPartyError', (message) => scene.notificationUI?.show(message, 'error'));
-    net.setCallback('onChatMessage', (data) => {
+    net.setCallback('onPartyList', whenLive((list) => scene.partyUI?.updatePartyList(list)));
+    net.setCallback('onPartyError', whenLive((message) => scene.notificationUI?.show(message, 'error')));
+    net.setCallback('onChatMessage', whenLive((data) => {
         scene.chatUI?.addMessage(data);
-    });
+    }));
 
     // 無限の深淵（パーティー）。階層の進行は scene.abyssManager（深淵のマップだけに存在）が処理する
     net.setCallback('onAbyssPartyEntered', (data) => showAbyssInvite(scene, data));
@@ -61,11 +68,11 @@ export function registerNetworkCallbacks(scene) {
         leaveAbyss(scene, `🌀 ${data?.error || '無限の深淵に参加できませんでした'}`);
     });
 
-    net.setCallback('onHealed', (data) => handleHealed(scene, data));
-    net.setCallback('onBuffApplied', (data) => handleBuffApplied(scene, data));
-    net.setCallback('onAdminAction', (data) => applyAdminAction(scene, data));
+    net.setCallback('onHealed', whenLive((data) => handleHealed(scene, data)));
+    net.setCallback('onBuffApplied', whenLive((data) => handleBuffApplied(scene, data)));
+    net.setCallback('onAdminAction', whenLive((data) => applyAdminAction(scene, data)));
 
-    net.setCallback('onSkillUsed', (data) => {
+    net.setCallback('onSkillUsed', whenLive((data) => {
         const { id, skillId } = data;
 
         // 1. パーティ間のみエフェクトを共有（パーティメンバーでなければ表示しない）
@@ -103,7 +110,7 @@ export function registerNetworkCallbacks(scene) {
             }
             applySkillEffect(scene, skillId, otherPlayer, true);
         }
-    });
+    }));
 }
 
 // Rewards are already split among the party by the server, so grant whatever we receive
@@ -143,7 +150,7 @@ function handleEnemyKilled(scene, enemyData) {
         });
     }
 
-    showRewardToast(scene, enemyData);
+    if (scene.sys?.settings && scene.sys.settings.status < Phaser.Scenes.SHUTDOWN) showRewardToast(scene, enemyData);
 }
 
 function showRewardToast(scene, data) {

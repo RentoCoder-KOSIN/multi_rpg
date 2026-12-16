@@ -1,3 +1,4 @@
+import "./utils/phaserGuards.js";
 import config from "./config.js";
 import { loadEnemyStats } from "./data/enemyStats.js";
 import { loadMaps } from "./data/maps.js";

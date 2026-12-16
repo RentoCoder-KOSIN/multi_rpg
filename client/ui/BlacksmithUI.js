@@ -106,7 +106,8 @@ export default class BlacksmithUI extends BaseWindowUI {
     }
 
     createHelpButton() {
-        const x = this.config.width / 2 - 40;
+        // 閉じる(✕)ボタンは width/2 - 35 にあるので、重ならないよう左へずらす
+        const x = this.config.width / 2 - 85;
         const y = -this.config.height / 2 + 35;
         const btn = this.scene.add.container(x, y);
         const bg = this.scene.add.circle(0, 0, 16, 0x1a1a2e, 0.9).setStrokeStyle(2, 0xff8844);
@@ -383,16 +384,16 @@ export default class BlacksmithUI extends BaseWindowUI {
         const panelWidth = this.config.width;
         const panelHeight = this.config.height;
 
-        const buyTitle = this.scene.add.text(-panelWidth / 2 + 30, -panelHeight / 2 + 105, '🔮 属性の玉を購入', {
+        const buyTitle = this.scene.add.text(-panelWidth / 2 + 30, -panelHeight / 2 + 98, '🔮 属性の玉を購入', {
             fontSize: '13px', fontFamily: UI_FONT, color: '#ff8844'
         }).setOrigin(0, 0.5);
         this.bodyContainer.add(buyTitle);
 
         const orbBoxW = 190;
-        const orbBoxH = 60;
+        const orbBoxH = 54;
         const cols = 3;
         const startX = -panelWidth / 2 + 30 + orbBoxW / 2;
-        const startY = -panelHeight / 2 + 145;
+        const startY = -panelHeight / 2 + 138;
 
         ELEMENTS.forEach((element, index) => {
             const info = ELEMENT_INFO[element];
@@ -401,7 +402,7 @@ export default class BlacksmithUI extends BaseWindowUI {
             const col = index % cols;
             const row = Math.floor(index / cols);
             const x = startX + col * (orbBoxW + 10);
-            const y = startY + row * (orbBoxH + 10);
+            const y = startY + row * (orbBoxH + 8);
 
             const box = this.scene.add.container(x, y);
             const bg = this.scene.add.graphics();
@@ -447,13 +448,13 @@ export default class BlacksmithUI extends BaseWindowUI {
         });
 
         // 装備への属性付与
-        const attachTitle = this.scene.add.text(-panelWidth / 2 + 30, -panelHeight / 2 + 300, '✨ 装備に属性を付与（玉を1個消費）', {
+        const attachTitle = this.scene.add.text(-panelWidth / 2 + 30, -panelHeight / 2 + 308, '✨ 装備に属性を付与（玉を1個消費）', {
             fontSize: '13px', fontFamily: UI_FONT, color: '#ff8844'
         }).setOrigin(0, 0.5);
         this.bodyContainer.add(attachTitle);
 
-        this.renderAttachRow('weapon', '⚔️ 武器', -panelHeight / 2 + 340);
-        this.renderAttachRow('armor', '🛡️ 防具', -panelHeight / 2 + 425);
+        this.renderAttachRow('weapon', '⚔️ 武器', -panelHeight / 2 + 352);
+        this.renderAttachRow('armor', '🛡️ 防具', -panelHeight / 2 + 432);
     }
 
     renderAttachRow(slot, label, y) {
