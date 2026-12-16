@@ -23,6 +23,14 @@ export function pinToScreen(obj) {
                 pinToScreen(child);
                 originalAddHandler.call(this, child);
             };
+            // Phaser Container.addHandler is only used by add()/addAt(). Keep
+            // the pinning invariant if a child is replaced or attached through
+            // a custom code path as well.
+            const originalAddAt = obj.addAt;
+            obj.addAt = function (child, index) {
+                pinToScreen(child);
+                return originalAddAt.call(this, child, index);
+            };
         }
         obj.list.forEach(pinToScreen); // children that were added before pinning
     }

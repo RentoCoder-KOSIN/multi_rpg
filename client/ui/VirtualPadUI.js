@@ -178,11 +178,23 @@ export default class VirtualPadUI {
     }
 
     updateJoystick(pointer) {
-        const scale = this.movementContainer.scaleX || 1;
+        // Phaser pointer.x/y and GameObject/container positions are both in
+        // game coordinates. Convert through the container's world transform
+        // so scaling, parent transforms and camera scroll factor are handled
+        // exactly once (the old hand-written scale inversion drifted when the
+        // container was resized or transformed).
         const cx = 144;
         const cy = 85;
-        let dx = (pointer.x - this.movementContainer.x) / scale - cx;
-        let dy = (pointer.y - this.movementContainer.y) / scale - cy;
+        const matrix = this.movementContainer.getWorldTransformMatrix();
+        const center = matrix.transformPoint(cx, cy);
+        const xUnit = matrix.transformPoint(cx + 1, cy);
+        const yUnit = matrix.transformPoint(cx, cy + 1);
+        const det = (xUnit.x - center.x) * (yUnit.y - center.y) - (yUnit.x - center.x) * (xUnit.y - center.y);
+        if (Math.abs(det) < 1e-8) return;
+        const screenDx = pointer.x - center.x;
+        const screenDy = pointer.y - center.y;
+        let dx = (screenDx * (yUnit.y - center.y) - screenDy * (yUnit.x - center.x)) / det;
+        let dy = ((xUnit.x - center.x) * screenDy - (xUnit.y - center.y) * screenDx) / det;
         const length = Math.hypot(dx, dy);
         if (length > this.joystickRadius) {
             dx *= this.joystickRadius / length;
@@ -314,8 +326,6 @@ export default class VirtualPadUI {
             btn._nativePointerId = pointer.event?.pointerId;
             try { pointer.event?.target?.setPointerCapture?.(btn._nativePointerId); } catch { /* optional */ }
             bg.setFillStyle(tint, 0.86);
-            this.scene.tweens.killTweensOf(btn);
-            this.scene.tweens.add({ targets: btn, scale: 0.92, duration: 65, ease: 'Sine.easeOut' });
             action();
         });
         btn.on('pointerup', pointer => {
@@ -326,15 +336,11 @@ export default class VirtualPadUI {
             btn._pointerId = null;
             btn._nativePointerId = null;
             bg.setFillStyle(tint, idleAlpha);
-            this.scene.tweens.killTweensOf(btn);
-            this.scene.tweens.add({ targets: btn, scale: 1, duration: 100, ease: 'Back.easeOut' });
             if (handlers.onRelease) handlers.onRelease();
         });
         btn.on('pointerout', (pointer) => {
             if (btn._pressed && btn._pointerId !== pointer.id) return;
             bg.setFillStyle(tint, idleAlpha);
-            this.scene.tweens.killTweensOf(btn);
-            this.scene.tweens.add({ targets: btn, scale: 1, duration: 100, ease: 'Sine.easeOut' });
             // 指を離した時にも pointerout が来るので、まだ押したまま外へ出た時だけ中断扱いにする
             if (handlers.onCancel && btn._pressed) {
                 btn._pressed = false;
