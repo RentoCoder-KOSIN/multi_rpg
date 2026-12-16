@@ -70,6 +70,7 @@ export default class SkillManagerUI extends BaseWindowUI {
         // Input Handling (Number keys, Arrow keys, Wheel, V key)
         this.keyHandler = (event) => {
             if (!this.isOpen) return;
+            if (this.scene.confirmDialog?.isBlocking()) return;
             if (event.code === 'ArrowDown') {
                 this.selectedIndex = Math.min(this.listItems.length - 1, this.selectedIndex + 1);
                 this.updateSelection();
@@ -84,7 +85,7 @@ export default class SkillManagerUI extends BaseWindowUI {
             } else if (event.code === 'KeyL') {
                 const item = this.listItems[this.selectedIndex];
                 if (item && item.isUnlocked) {
-                    this.handleLevelUp(item.skillId);
+                    this.confirmLevelUp(item.skillId);
                 }
             } else if (event.code === 'KeyV') {
                 const item = this.listItems[this.selectedIndex];
@@ -96,7 +97,7 @@ export default class SkillManagerUI extends BaseWindowUI {
         this.scene.input.keyboard.on('keydown', this.keyHandler);
 
         this.wheelHandler = (pointer, gameObjects, deltaX, deltaY) => {
-            if (!this.isOpen) return;
+            if (!this.isOpen || this.scene.confirmDialog?.isBlocking()) return;
             if (deltaY > 0) {
                 this.selectedIndex = Math.min(this.listItems.length - 1, this.selectedIndex + 1);
                 this.updateSelection();
@@ -600,7 +601,7 @@ export default class SkillManagerUI extends BaseWindowUI {
                     lvUpBtn.on('pointerout', () => lvUpBtn.setFillStyle(0x00aa00));
                     lvUpBtn.on('pointerdown', (pointer, x, y, event) => {
                         if (event) event.stopPropagation();
-                        this.handleLevelUp(skillInfo.id);
+                        this.confirmLevelUp(skillInfo.id, upCost);
                     });
                     container.add([lvUpBtn, lvUpTxt]);
                 }
@@ -680,8 +681,15 @@ export default class SkillManagerUI extends BaseWindowUI {
 
         if (item.isPromotion) {
             if (item.canPromote) {
-                this.scene.player.promoteJob(item.nextJobId);
-                this.refreshList();
+                this.scene.confirmDialog?.show({
+                    title: '転職の確認',
+                    message: `${JOBS[item.nextJobId]?.name || '上位職'} に転職しますか？`,
+                    confirmLabel: '転職する',
+                    onConfirm: () => {
+                        this.scene.player.promoteJob(item.nextJobId);
+                        this.refreshList();
+                    },
+                });
             } else {
                 if (this.scene.notificationUI) {
                     this.scene.notificationUI.show('転職条件を満たしていません', 'error');
@@ -691,8 +699,14 @@ export default class SkillManagerUI extends BaseWindowUI {
         }
 
         if (item.canUnlock) {
-            this.scene.player.unlockSkill(item.skillId);
-            this.refreshList();
+            this.scene.confirmDialog?.show({
+                title: 'スキル習得の確認',
+                message: `${item.skillDef?.name || item.skillId} を習得しますか？\nJob EXP ${item.cost || 0} を消費します。`,
+                confirmLabel: '習得する',
+                onConfirm: () => {
+                    if (this.scene.player.unlockSkill(item.skillId)) this.refreshList();
+                },
+            });
         } else if (item.isUnlocked) {
             if (this.scene.notificationUI) {
                 this.scene.notificationUI.show(`数字キー(1-${TOTAL_SKILL_SLOTS})でセットしてください`, 'info');
@@ -704,6 +718,28 @@ export default class SkillManagerUI extends BaseWindowUI {
         if (this.scene.player.levelUpSkill(skillId)) {
             this.refreshList();
         }
+    }
+
+    confirmLevelUp(skillId, cost = null) {
+        const item = this.listItems.find(entry => entry.skillId === skillId);
+        const skillName = item?.skillDef?.name || skillId;
+        if (cost == null) {
+            const skillDef = SKILLS[skillId];
+            const unlockCost = skillDef?.unlockCost || 0;
+            const baseCost = UNIQUE_SKILLS?.[skillId] ? 1200
+                : unlockCost <= 50 ? 100
+                    : unlockCost <= 100 ? 200
+                        : unlockCost <= 300 ? 400
+                            : unlockCost <= 500 ? 700 : 1200;
+            const nextLevel = (this.scene.player?.stats.skillLevels?.[skillId] || 1) + 1;
+            cost = baseCost * nextLevel * nextLevel;
+        }
+        this.scene.confirmDialog?.show({
+            title: 'スキル強化の確認',
+            message: `${skillName} を強化しますか？\nJob EXP ${cost} を消費します。`,
+            confirmLabel: '強化する',
+            onConfirm: () => this.handleLevelUp(skillId),
+        });
     }
 
     handleSetSlot(slot) {

@@ -217,6 +217,7 @@ export default class ShopUI extends BaseWindowUI {
             if (!this.isOpen || (this.scene.inventoryUI && this.scene.inventoryUI.isOpen)) return;
             // 個数ダイアログの操作中（と閉じた直後）は、そのキー入力をこちらで処理しない
             if (this.scene.quantityDialog?.isBlocking()) return;
+            if (this.scene.confirmDialog?.isBlocking()) return;
 
             // --- 「買う/売る」選択画面 ---
             if (this.mode === 'select') {
@@ -251,7 +252,7 @@ export default class ShopUI extends BaseWindowUI {
         // マウスホイールでの選択移動
         this.scene.input.on('wheel', (pointer, gameObjects, deltaX, deltaY) => {
             if (!this.isOpen || (this.scene.inventoryUI && this.scene.inventoryUI.isOpen)) return;
-            if (this.scene.quantityDialog?.isBlocking() || this.mode === 'select') return;
+            if (this.scene.quantityDialog?.isBlocking() || this.scene.confirmDialog?.isBlocking() || this.mode === 'select') return;
             if (deltaY > 0) {
                 this.selectedIndex = Math.min(this.items.length - 1, this.selectedIndex + 1);
             } else if (deltaY < 0) {
@@ -599,7 +600,7 @@ export default class ShopUI extends BaseWindowUI {
         const isGear = item.type === 'weapon' || item.type === 'armor' || item.type === 'accessory';
         if (isGear || item.price <= 0) {
             // 装備品は1個ずつ買う
-            this.buyItem(item.id, item.price, 1);
+            this.confirmPurchase(item.id, item.price, 1);
             return;
         }
 
@@ -611,7 +612,17 @@ export default class ShopUI extends BaseWindowUI {
             max: affordable,
             unitPrice: item.price,
             priceLabel: '合計',
-            onConfirm: (qty) => this.buyItem(item.id, item.price, qty),
+            onConfirm: (qty) => this.confirmPurchase(item.id, item.price, qty),
+        });
+    }
+
+    confirmPurchase(itemId, price, qty) {
+        const item = ITEMS[itemId];
+        this.scene.confirmDialog?.show({
+            title: '購入の確認',
+            message: `${item?.name || itemId}${qty > 1 ? ` × ${qty}` : ''} を購入します。\n合計 ${price * qty} G を支払います。よろしいですか？`,
+            confirmLabel: '購入する',
+            onConfirm: () => this.buyItem(itemId, price, qty),
         });
     }
 
@@ -640,7 +651,12 @@ export default class ShopUI extends BaseWindowUI {
             max: sell.count,
             unitPrice: sell.unit,
             priceLabel: '売却額',
-            onConfirm: (qty) => this.sellItem(item.id, sell.invIndex, qty),
+            onConfirm: (qty) => this.scene.confirmDialog?.show({
+                title: '売却の確認',
+                message: `${item.name} × ${qty} を売却します。\n${sell.unit * qty} G を受け取ります。よろしいですか？`,
+                confirmLabel: '売却する',
+                onConfirm: () => this.sellItem(item.id, sell.invIndex, qty),
+            }),
         });
     }
 

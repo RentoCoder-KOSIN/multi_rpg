@@ -88,6 +88,7 @@ export default class QuantityDialogUI extends BaseWindowUI {
 
         this.scene.input.keyboard.on('keydown', (event) => {
             if (!this.isOpen) return;
+            if (this.scene.confirmDialog?.isBlocking()) return;
             this.swallowUntil = Date.now() + 80; // このキー押下は他のウィンドウに渡さない
             const code = event.code;
             if (code === 'ArrowRight') this.change(1);

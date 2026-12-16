@@ -18,6 +18,7 @@ import { createPlayerAnimations } from '../animations/playerAnimations.js';
 import ShopUI from '../ui/ShopUI.js';
 import { getActiveFacility } from './base/facilities.js';
 import QuantityDialogUI from '../ui/QuantityDialogUI.js';
+import ConfirmDialogUI from '../ui/ConfirmDialogUI.js';
 import { isTeleportUnlocked } from '../utils/questGate.js';
 import InventoryUI from '../ui/InventoryUI.js';
 import PartyUI from '../ui/PartyUI.js';
@@ -109,6 +110,7 @@ export default class BaseGameScene extends Phaser.Scene {
         // --- Player ---
         const { x, y } = resolvePlayerSpawn(this.map, data);
         // 個数ダイアログは、キー入力を先に受け取れるよう、ショップ/インベントリより先に作る
+        this.confirmDialog = new ConfirmDialogUI(this);
         this.quantityDialog = new QuantityDialogUI(this);
         this.quantityDialog.createUI();
         this.shopUI = new ShopUI(this);

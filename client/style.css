@@ -264,6 +264,13 @@ canvas {
 .chat-hud .chat-line { display: block; font-size: 12px; line-height: 17px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 1px 2px #000; }
 .is-short .chat-hud .chat-line:nth-last-child(n + 4) { display: none; }
 .chat-hud > .chat-badge { position: absolute; top: -8px; right: -8px; }
+.chat-hide { position: absolute; top: 1px; right: 4px; z-index: 1; padding: 0 5px; border-radius: 50%; background: rgba(30, 38, 61, 0.9); color: #fff; font-size: 15px; line-height: 20px; cursor: pointer; }
+.chat-hud-log { padding-right: 18px; }
+.chat-restore { position: absolute; left: max(8px, env(safe-area-inset-left)); bottom: 56px; width: 38px; height: 38px; border-radius: 50%; background: rgba(8, 14, 30, 0.8); font-size: 18px; }
+.is-touch .chat-restore { bottom: calc(150px + env(safe-area-inset-bottom)); }
+.is-hud-hidden .chat-hud { display: none; }
+.is-hud-hidden .chat-restore { display: block; }
+.chat-restore { display: none; }
 .chat-empty { color: #b9c2dd; }
 .is-open .chat-hud { display: none; }
 

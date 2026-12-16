@@ -26,6 +26,11 @@ export default class ChatUI {
         this.unread = { global: 0, party: 0 };
         this.bubbles = new Map();
         this.root = null;
+        try {
+            this.isHudHidden = localStorage.getItem('multi-rpg-chat-hud-hidden') === 'true';
+        } catch {
+            this.isHudHidden = false;
+        }
     }
 
     createUI() {
@@ -53,9 +58,22 @@ export default class ChatUI {
         this.hud.setAttribute('aria-label', 'チャットを開く');
         this.hudBadge = createElement('span', 'chat-badge');
         this.hudLog = createElement('span', 'chat-hud-log');
-        this.hud.append(this.hudBadge, this.hudLog);
+        this.hudHide = createElement('span', 'chat-hide', '×');
+        this.hudHide.setAttribute('role', 'button');
+        this.hudHide.setAttribute('aria-label', 'チャットログを非表示');
+        this.hudHide.addEventListener('click', event => {
+            event.stopPropagation();
+            this.setHudHidden(true);
+        });
+        this.hud.append(this.hudBadge, this.hudLog, this.hudHide);
         this.hud.addEventListener('click', () => this.toggle());
         this.root.append(this.hud);
+
+        this.hudRestore = createElement('button', 'chat-restore', '💬');
+        this.hudRestore.type = 'button';
+        this.hudRestore.setAttribute('aria-label', 'チャットログを表示');
+        this.hudRestore.addEventListener('click', () => this.setHudHidden(false));
+        this.root.append(this.hudRestore);
     }
 
     createPanel() {
@@ -125,6 +143,7 @@ export default class ChatUI {
         });
         this.root.classList.toggle('is-touch', !!this.scene.isMobile);
         this.root.classList.toggle('is-short', rect.height < 460);
+        this.root.classList.toggle('is-hud-hidden', this.isHudHidden);
     }
 
     update() {
@@ -152,6 +171,16 @@ export default class ChatUI {
         this.selectChannel(this.channel);
         // スマホはキーボードが画面を覆うため、入力欄をタップするまで出さない
         if (!this.scene.isMobile) setTimeout(() => this.input.focus(), 0);
+    }
+
+    setHudHidden(hidden) {
+        this.isHudHidden = !!hidden;
+        this.root?.classList.toggle('is-hud-hidden', this.isHudHidden);
+        try {
+            localStorage.setItem('multi-rpg-chat-hud-hidden', String(this.isHudHidden));
+        } catch {
+            // The in-game toggle still works when browser storage is unavailable.
+        }
     }
 
     selectChannel(channel) {

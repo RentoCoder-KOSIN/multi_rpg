@@ -182,6 +182,7 @@ export default class InventoryUI extends BaseWindowUI {
 
         // キーボード登録 (BaseWindowUI の Esc 以外)
         this.scene.input.keyboard.on('keydown', (event) => {
+            if (this.scene.confirmDialog?.isBlocking()) return;
             // 個数ダイアログの操作中（と閉じた直後）は、そのキー入力をこちらで処理しない
             if (this.scene.quantityDialog?.isBlocking()) return;
 
@@ -439,16 +440,39 @@ export default class InventoryUI extends BaseWindowUI {
 
         if (item.type === 'weapon' || item.type === 'armor' || item.type === 'accessory') {
             // 装備品はまとめ使用の対象外（uid または options を渡して装備）
-            this.scene.player.equipItem(itemId, invItem.uid || invItem.options);
+            this.scene.confirmDialog?.show({
+                title: '装備の確認', message: `${item.name} を装備しますか？`, confirmLabel: '装備する',
+                onConfirm: () => {
+                    const current = this.scene.player?.stats.inventory[index];
+                    if (!current || entryId(current) !== itemId) return;
+                    this.scene.player.equipItem(itemId, current.uid || current.options);
+                    this.refreshList();
+                },
+            });
         } else if (item.type === 'material') {
             // 属性の玉などの素材はここでは使用しない（街の鍛冶屋で使う）
             if (this.scene.notificationUI) {
                 this.scene.notificationUI.show('街の鍛冶屋で装備に使用できます', 'info');
             }
         } else {
-            this.useItem(index, useAll);
+            if (item.stats?.resetStats || item.stats?.resetJob) {
+                this.useItem(index, useAll);
+                return;
+            }
+            const count = useAll ? entryCount(invItem) : 1;
+            this.scene.confirmDialog?.show({
+                title: 'アイテム使用の確認',
+                message: `${item.name}${count > 1 ? ` × ${count}` : ''} を使いますか？`, confirmLabel: '使う',
+                onConfirm: () => {
+                    const current = this.scene.player?.stats.inventory[index];
+                    if (!current || entryId(current) !== itemId) return;
+                    this.useItem(index, useAll);
+                    this.refreshList();
+                    this.updateSelection();
+                },
+            });
         }
-        this.refreshList();
+        if (item.type === 'material') this.refreshList();
     }
 
     useItem(index, useAll = false, useCountOverride = null) {
@@ -579,7 +603,7 @@ export default class InventoryUI extends BaseWindowUI {
     useResetBook(index, invItem, s) {
         const player = this.scene.player;
         const notify = (msg, type = 'info') => this.scene.notificationUI?.show(msg, type);
-
+        let message;
         if (s.resetStats) {
             const alloc = player.stats.allocatedStats || player.estimateAllocatedStats();
             const total = Object.values(alloc).reduce((a, b) => a + b, 0);
@@ -587,26 +611,35 @@ export default class InventoryUI extends BaseWindowUI {
                 notify('割り振ったステータスポイントがありません', 'error');
                 return;
             }
-            if (!confirm(`割り振った ${total} ポイントを全て返還します。よろしいですか？`)) return;
-            const refunded = player.resetStatPoints();
-            notify(`ステータスをリセットしました（${refunded}ポイント返還）。Pキーで振り直せます`, 'success');
+            message = `割り振った ${total} ポイントを全て返還します。よろしいですか？`;
         } else if (s.resetJob) {
             if (player.stats.job === 'none') {
                 notify('すでに職業がありません。職業管理人で職業を選べます', 'error');
                 return;
             }
-            if (!confirm('職業を「なし」に戻します。習得スキルとJob EXPはリセットされます。よろしいですか？')) return;
-            player.resetJob();
-            notify('職業をリセットしました。街かチュートリアルの職業管理人で選び直してください', 'success');
+            message = '職業を「なし」に戻します。習得スキルとJob EXPはリセットされます。よろしいですか？';
         }
-
-        removeFromInventory(player, index, 1);
-        if (this.selectedIndex >= player.stats.inventory.length) {
-            this.selectedIndex = Math.max(0, player.stats.inventory.length - 1);
-        }
-        player.saveStats();
-        if (this.scene.playerStatsUI) this.scene.playerStatsUI.update();
-        this.refreshList();
+        this.scene.confirmDialog?.show({
+            title: 'リセットの確認', message, confirmLabel: 'リセットする',
+            onConfirm: () => {
+                const current = player.stats.inventory[index];
+                if (!current || entryId(current) !== entryId(invItem)) return;
+                if (s.resetStats) {
+                    const refunded = player.resetStatPoints();
+                    notify(`ステータスをリセットしました（${refunded}ポイント返還）。Pキーで振り直せます`, 'success');
+                } else if (s.resetJob) {
+                    player.resetJob();
+                    notify('職業をリセットしました。街かチュートリアルの職業管理人で選び直してください', 'success');
+                }
+                removeFromInventory(player, index, 1);
+                if (this.selectedIndex >= player.stats.inventory.length) {
+                    this.selectedIndex = Math.max(0, player.stats.inventory.length - 1);
+                }
+                player.saveStats();
+                if (this.scene.playerStatsUI) this.scene.playerStatsUI.update();
+                this.refreshList();
+            },
+        });
     }
 
     // Uキー / 🔢ボタン: 個数を指定して使う（消耗品のみ。装備品・素材は対象外）
@@ -642,9 +675,18 @@ export default class InventoryUI extends BaseWindowUI {
                 // ダイアログを開いている間にインベントリが変わっていないか確認してから使う
                 const current = this.scene.player.stats.inventory[index];
                 if (!current || entryId(current) !== entryId(invItem)) return;
-                this.useItem(index, false, Math.min(qty, entryCount(current)));
-                this.refreshList();
-                this.updateSelection();
+                const actualQty = Math.min(qty, entryCount(current));
+                this.scene.confirmDialog?.show({
+                    title: 'アイテム使用の確認',
+                    message: `${item.name} × ${actualQty} を使いますか？`, confirmLabel: '使う',
+                    onConfirm: () => {
+                        const latest = this.scene.player?.stats.inventory[index];
+                        if (!latest || entryId(latest) !== entryId(invItem)) return;
+                        this.useItem(index, false, Math.min(actualQty, entryCount(latest)));
+                        this.refreshList();
+                        this.updateSelection();
+                    },
+                });
             },
         });
     }
@@ -678,14 +720,25 @@ export default class InventoryUI extends BaseWindowUI {
                 if (!current || entryId(current) !== itemId) return;
                 const n = Math.min(qty, removableCount(player, current));
                 if (n <= 0) return;
-                removeFromInventory(player, index, n);
-                if (this.selectedIndex >= player.stats.inventory.length) {
-                    this.selectedIndex = Math.max(0, player.stats.inventory.length - 1);
-                }
-                player.saveStats();
-                this.scene.notificationUI?.show(`${item.name} を${n > 1 ? ` ${n}個 ` : ''}捨てました`, 'info');
-                this.refreshList();
-                this.updateSelection();
+                this.scene.confirmDialog?.show({
+                    title: 'アイテム破棄の確認',
+                    message: `${item.name} × ${n} を捨てます。この操作は取り消せません。`,
+                    confirmLabel: '捨てる',
+                    onConfirm: () => {
+                        const latest = player.stats.inventory[index];
+                        if (!latest || entryId(latest) !== itemId) return;
+                        const actual = Math.min(n, removableCount(player, latest));
+                        if (actual <= 0) return;
+                        removeFromInventory(player, index, actual);
+                        if (this.selectedIndex >= player.stats.inventory.length) {
+                            this.selectedIndex = Math.max(0, player.stats.inventory.length - 1);
+                        }
+                        player.saveStats();
+                        this.scene.notificationUI?.show(`${item.name} を${actual > 1 ? ` ${actual}個 ` : ''}捨てました`, 'info');
+                        this.refreshList();
+                        this.updateSelection();
+                    },
+                });
             },
         });
     }
