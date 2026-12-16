@@ -42,4 +42,4 @@ temp/
 coverage/
 
 # accounts data
-accounts.json
+server/data/accounts.json
