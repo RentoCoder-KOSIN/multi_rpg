@@ -4,6 +4,7 @@ import { getEnemyDisplayName } from '../../data/enemyStats.js';
 import { SKILLS } from '../../data/skills.js';
 import { areEffectsEnabled, isPartyEffectsEnabled } from '../../utils/effectsSettings.js';
 import { onEnemyKill } from '../../systems/achievementTracker.js';
+import { recordMonsterEncounter } from '../../systems/monsterCodex.js';
 import { addOtherPlayer, spawnEnemyFromServer } from '../../systems/entitySetup.js';
 import { applySkillEffect, showHitEffect } from '../../systems/skillEffects.js';
 import { startSkillZone, isZoneSkill } from '../../systems/zones.js';
