@@ -99,16 +99,16 @@ export default class SideMenuUI {
 
         if (this.scene.isMobile) {
             const width = (this.scene.scale.gameSize || this.scene.scale).width;
-            const panel = this.scene.add.rectangle(0, -222, Math.min(width - 16, 360), 430, 0x0b1324, 0.97)
+            const panel = this.scene.add.rectangle(0, -250, Math.min(width - 16, 390), 490, 0x0b1324, 0.97)
                 .setStrokeStyle(2, 0x4a90e2, 0.9).setInteractive();
             panel.on('pointerdown', (pointer, x, y, event) => event?.stopPropagation());
             this.menuItems.add(panel);
-            const gapX = Math.min(56, Math.max(42, (width - 110) / 2));
+            const gapX = Math.min(62, Math.max(46, (width - 130) / 2));
             MENU_ITEMS.filter(item => item.ui !== 'chatUI').forEach((item, index) => {
                 const col = index % 2;
                 const row = Math.floor(index / 2);
                 const x = col === 0 ? -gapX : gapX;
-                const y = -410 + row * 54;
+                const y = -438 + row * 60;
                 this.buttons.push(this.createItemButton(item, { x, y }, true));
             });
         } else {
@@ -155,15 +155,15 @@ export default class SideMenuUI {
     }
 
     createItemButton(item, position, mobile = false) {
-        const radius = mobile ? 22 : ITEM_RADIUS;
+        const radius = mobile ? 26 : ITEM_RADIUS;
         const hit = radius * 2;
         const color = Phaser.Display.Color.HexStringToColor(item.color).color;
 
         const btn = this.scene.add.container(position.x, position.y);
         const bg = this.scene.add.circle(0, 0, radius, 0x1a1a2e, 0.96).setStrokeStyle(2, color);
-        const icon = this.scene.add.text(0, mobile ? -7 : -5, item.icon, { fontSize: mobile ? '19px' : '28px' }).setOrigin(0.5);
-        const keyLabel = this.scene.add.text(0, mobile ? 11 : 20, mobile ? item.label : `[${item.key}]`, {
-            fontSize: mobile ? '9px' : '11px', fontFamily: UI_FONT, color: '#ffffff'
+        const icon = this.scene.add.text(0, mobile ? -8 : -5, item.icon, { fontSize: mobile ? '22px' : '28px' }).setOrigin(0.5);
+        const keyLabel = this.scene.add.text(0, mobile ? 14 : 20, mobile ? item.label : `[${item.key}]`, {
+            fontSize: mobile ? '11px' : '11px', fontFamily: UI_FONT, color: '#ffffff'
         }).setOrigin(0.5);
 
         btn.add([bg, icon, keyLabel]);
