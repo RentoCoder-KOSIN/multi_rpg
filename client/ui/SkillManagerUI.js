@@ -217,10 +217,7 @@ export default class SkillManagerUI extends BaseWindowUI {
             if (this.scene.isMobile) {
                 const slotHitSize = 68;
                 const slotHit = this.scene.add.rectangle(x, y, slotHitSize, slotHitSize, 0xffffff, 0)
-                    .setInteractive(
-                        new Phaser.Geom.Rectangle(-slotHitSize / 2, -slotHitSize / 2, slotHitSize, slotHitSize),
-                        Phaser.Geom.Rectangle.Contains
-                    );
+                    .setInteractive();
                 slotHit.input.cursor = 'pointer';
                 slotHit.on('pointerdown', (pointer, lx, ly, event) => {
                     event?.stopPropagation();
@@ -257,10 +254,7 @@ export default class SkillManagerUI extends BaseWindowUI {
     createSkillDetailModal() {
         this.skillDetailModal = this.scene.add.container(0, 0).setVisible(false);
         const overlay = this.scene.add.rectangle(0, 0, this.config.width, this.config.height, 0x050812, 0.82)
-            .setInteractive(
-                new Phaser.Geom.Rectangle(-this.config.width / 2, -this.config.height / 2, this.config.width, this.config.height),
-                Phaser.Geom.Rectangle.Contains
-            );
+            .setInteractive();
         overlay.on('pointerdown', (pointer, x, y, event) => event?.stopPropagation());
 
         const panel = this.scene.add.graphics();
@@ -283,7 +277,7 @@ export default class SkillManagerUI extends BaseWindowUI {
         });
         const closeBg = this.scene.add.rectangle(0, 112, 130, 34, 0x285b91, 1)
             .setStrokeStyle(1, 0xa9d4ff, 1)
-            .setInteractive(new Phaser.Geom.Rectangle(-65, -17, 130, 34), Phaser.Geom.Rectangle.Contains);
+            .setInteractive();
         closeBg.input.cursor = 'pointer';
         const closeText = this.scene.add.text(0, 112, '閉じる', {
             fontSize: '13px', fontFamily: UI_FONT, color: '#ffffff'
@@ -460,7 +454,7 @@ export default class SkillManagerUI extends BaseWindowUI {
                 }).setOrigin(0.5);
 
                 const detailHit = this.scene.add.rectangle(165, 0, 90, 28, 0x000000, 0)
-                    .setInteractive(new Phaser.Geom.Rectangle(-45, -14, 90, 28), Phaser.Geom.Rectangle.Contains);
+                    .setInteractive();
                 detailHit.input.cursor = 'pointer';
                 detailHit.on('pointerover', () => {
                     detailBtn.clear();
@@ -541,7 +535,7 @@ export default class SkillManagerUI extends BaseWindowUI {
                 });
                 const detailBg = this.scene.add.rectangle(210, 22, 64, 22, 0x244b72, 1)
                     .setStrokeStyle(1, 0x78baff, 1)
-                    .setInteractive(new Phaser.Geom.Rectangle(-32, -11, 64, 22), Phaser.Geom.Rectangle.Contains);
+                    .setInteractive();
                 detailBg.input.cursor = 'pointer';
                 const detailText = this.scene.add.text(210, 22, '詳細', {
                     fontSize: '10px', fontFamily: UI_FONT, color: '#ffffff'
@@ -600,7 +594,7 @@ export default class SkillManagerUI extends BaseWindowUI {
                     const upCost = baseCostVal * nextLv * nextLv;
                     // 次回コストをボタン内に表示し、右側のセット案内とは別領域に置く。
                     const lvUpBtn = this.scene.add.rectangle(110, 0, 130, 30, 0x00aa00)
-                        .setInteractive(new Phaser.Geom.Rectangle(-65, -15, 130, 30), Phaser.Geom.Rectangle.Contains);
+                        .setInteractive();
                     lvUpBtn.input.cursor = 'pointer';
                     const lvUpTxt = this.scene.add.text(110, 0, `Lv.UP: ${upCost} EXP`, { fontSize: '11px', color: '#ffffff', fontFamily: UI_FONT }).setOrigin(0.5);
                     lvUpBtn.on('pointerover', () => lvUpBtn.setFillStyle(0x00ff00));
@@ -628,7 +622,7 @@ export default class SkillManagerUI extends BaseWindowUI {
 
             // インタラクティブ化 (全アイテム共通)
             const itemHitArea = this.scene.add.rectangle(0, 0, 600, 60, 0x000000, 0)
-                .setInteractive(new Phaser.Geom.Rectangle(-300, -30, 600, 60), Phaser.Geom.Rectangle.Contains);
+                .setInteractive();
             itemHitArea.input.cursor = 'pointer';
             container.add(itemHitArea);
             container.sendToBack(itemHitArea);

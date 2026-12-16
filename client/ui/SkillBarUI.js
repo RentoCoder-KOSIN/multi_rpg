@@ -153,14 +153,10 @@ export default class SkillBarUI {
         const txt = this.scene.add.text(0, 0, label, { fontSize: '14px', color: '#ffffff' }).setOrigin(0.5);
         btn.add([bg, txt]);
 
-        // 注意: Containerは setSize()+setInteractive({...}) だけだとヒットエリアが
-        // ローカル座標(0,0)〜(width,height)、つまり見た目の円(中心が(0,0))の右下1/4しか
-        // 反応しない状態になり、「ボタンが押せない」原因になる。
-        // 見た目の円と同じ中心のRectangleを明示的に指定して確実にクリック判定を合わせる。
+        // setSize()後の既定の判定は、Containerの中心に揃った矩形になる。
         const hitSize = 44;
         btn.setSize(hitSize, hitSize);
-        btn.setInteractive(new Phaser.Geom.Rectangle(-hitSize / 2, -hitSize / 2, hitSize, hitSize), Phaser.Geom.Rectangle.Contains);
-        btn.input.cursor = 'pointer';
+        btn.setInteractive({ useHandCursor: true });
 
         btn.on('pointerdown', () => {
             bg.setFillStyle(0x4a90e2, 0.6);

@@ -2,6 +2,7 @@ import { UI_LAYOUT } from './uiLayout.js';
 import { getUILayout } from './UILayoutManager.js';
 import { pinToScreen } from '../utils/screenFixed.js';
 import { getSafeAreaInsets } from '../utils/safeArea.js';
+import { setCircleHitArea } from '../utils/hitArea.js';
 
 /**
  * Minimap UI - 安定版レーダー形式ミニマップ（マスク不使用）
@@ -90,8 +91,8 @@ export default class MinimapUI {
         this.container.add(nText);
 
         if (this.scene.isMobile) {
-            this.mapHitTarget = this.scene.add.circle(this.radius, this.radius, this.radius, 0xffffff, 0)
-                .setInteractive(new Phaser.Geom.Circle(0, 0, this.radius), Phaser.Geom.Circle.Contains);
+            this.mapHitTarget = setCircleHitArea(
+                this.scene.add.circle(this.radius, this.radius, this.radius, 0xffffff, 0), this.radius);
             this.mapHitTarget.on('pointerdown', (pointer, x, y, event) => {
                 event?.stopPropagation();
                 this.mobileExpanded = !this.mobileExpanded;

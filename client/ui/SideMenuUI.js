@@ -3,6 +3,7 @@ import { pinToScreen } from '../utils/screenFixed.js';
 import { UI_LAYOUT } from './uiLayout.js';
 import { getUILayout } from './UILayoutManager.js';
 import { getSafeAreaInsets } from '../utils/safeArea.js';
+import { setCircleHitArea } from '../utils/hitArea.js';
 
 // Menu buttons. To add a button, add one line here.
 //   ui: name of the scene property that holds the window (must have toggle())
@@ -122,7 +123,8 @@ export default class SideMenuUI {
             fontSize: '7px', color: '#ffffff', fontFamily: UI_FONT, stroke: '#101c2b', strokeThickness: 2
         }).setOrigin(0.5);
         btn.add([bg, glyph, caption]);
-        btn.setSize(44, 44).setInteractive(new Phaser.Geom.Circle(0, 0, 22), Phaser.Geom.Circle.Contains);
+        btn.setSize(44, 44);
+        setCircleHitArea(btn, 22);
         btn.on('pointerdown', (pointer, x, y, event) => {
             event?.stopPropagation();
             bg.setFillStyle(color, 0.42);

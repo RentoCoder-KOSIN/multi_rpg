@@ -7,6 +7,7 @@ import { SKILLS } from '../data/skills.js';
 import { ITEMS } from '../data/items.js';
 import { getSkillCooldownMs, getSkillMpCost } from '../systems/combat.js';
 import { getSafeAreaInsets } from '../utils/safeArea.js';
+import { setCircleHitArea } from '../utils/hitArea.js';
 export default class VirtualPadUI {
     constructor(scene) {
         this.scene = scene;
@@ -132,9 +133,8 @@ export default class VirtualPadUI {
         this.joystickPointerId = null;
         this.joystickBase = this.scene.add.circle(cx, cy, 66, 0x236084, 0.18).setStrokeStyle(2, 0xc2ecff, 0.55);
         this.joystickInner = this.scene.add.circle(cx, cy, 45, 0x65b9df, 0.08).setStrokeStyle(1, 0xa9e5ff, 0.28);
-        this.joystickHitTarget = this.scene.add.circle(cx, cy, 68, 0xffffff, 0)
-            // Match the visible base edge; the transparent hit target must not extend past it.
-            .setInteractive(new Phaser.Geom.Circle(0, 0, 66), Phaser.Geom.Circle.Contains);
+        // Match the visible base edge; the transparent hit target must not extend past it.
+        this.joystickHitTarget = setCircleHitArea(this.scene.add.circle(cx, cy, 66, 0xffffff, 0), 66);
         this.joystickThumbGlow = this.scene.add.circle(cx, cy, 34, 0x5deaff, 0.2);
         this.joystickThumb = this.scene.add.circle(cx, cy, 25, 0x80eaff, 0.72).setStrokeStyle(2, 0xe8fbff, 0.92);
         this.joystickThumbHighlight = this.scene.add.circle(cx - 7, cy - 8, 7, 0xffffff, 0.48);
@@ -315,8 +315,8 @@ export default class VirtualPadUI {
         // The transparent child is the actual input object. Phaser's debug
         // outline and hit testing then share the same local-to-world transform
         // as the drawn circle, including container scale and screen pinning.
-        const hitTarget = this.scene.add.circle(0, 0, radius + 6, 0xffffff, 0)
-            .setInteractive(new Phaser.Geom.Circle(0, 0, radius + 6), Phaser.Geom.Circle.Contains);
+        const hitTarget = setCircleHitArea(
+            this.scene.add.circle(0, 0, radius + 6, 0xffffff, 0), radius + 6);
         btn.add(hitTarget);
         const idleAlpha = name === 'Basic attack' ? 0.78 : 0.3;
         this.actionButtons.push({ btn, bg, handlers, tint, idleAlpha });

@@ -12,11 +12,7 @@ export function setupInputHitAreaDebug(scene) {
         fontSize: '12px', fontFamily: UI_FONT, color: '#ffffff'
     }).setOrigin(0.5);
     button.add([bg, label]);
-    button.setSize(buttonWidth, buttonHeight).setInteractive(
-        new Phaser.Geom.Rectangle(-buttonWidth / 2, -buttonHeight / 2, buttonWidth, buttonHeight),
-        Phaser.Geom.Rectangle.Contains
-    );
-    button.input.cursor = 'pointer';
+    button.setSize(buttonWidth, buttonHeight).setInteractive({ useHandCursor: true });
 
     let enabled = false;
     const debuggedObjects = new Map();
