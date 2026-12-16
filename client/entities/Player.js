@@ -2404,9 +2404,9 @@ export default class Player extends Phaser.Physics.Arcade.Sprite {
 
             if (inputLength > 0.01) {
                 this.moveTarget = null; // キー入力があったら自動移動解除
-                const scale = hasAnalogInput ? Math.min(1, inputLength) : 1;
-                const vx = hasAnalogInput ? (ix / inputLength) * this.speed * scale : ix * this.speed;
-                const vy = hasAnalogInput ? (iy / inputLength) * this.speed * scale : iy * this.speed;
+                // Drag amount controls direction only; keep movement speed constant.
+                const vx = hasAnalogInput ? (ix / inputLength) * this.speed : ix * this.speed;
+                const vy = hasAnalogInput ? (iy / inputLength) * this.speed : iy * this.speed;
                 body.setVelocity(vx, vy);
                 this.facingVec = { x: ix / inputLength, y: iy / inputLength };
                 if (Math.abs(vx) > Math.abs(vy)) {

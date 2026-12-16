@@ -120,7 +120,13 @@ function handleEnemyKilled(scene, enemyData) {
         const gold = enemyData.gold || 0;
         const drops = enemyData.drops || [];
 
-        recordMonsterEncounter(scene.player, enemyData.type, { defeated: true, drops });
+        // Keep codex bookkeeping from interrupting server-authoritative rewards.
+        // This also makes a stale/partially updated client bundle recover cleanly.
+        try {
+            recordMonsterEncounter(scene.player, enemyData.type, { defeated: true, drops });
+        } catch (e) {
+            console.warn('[handleEnemyKilled] monster codex update failed:', e);
+        }
         onEnemyKill(scene.player);
 
         if (exp > 0) scene.player.gainExp(exp, enemyData.level);
