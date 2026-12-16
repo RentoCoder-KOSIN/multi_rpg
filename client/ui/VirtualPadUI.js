@@ -96,12 +96,20 @@ export default class VirtualPadUI {
         const { width, height } = this.scene.scale.gameSize || this.scene.scale;
         const safe = getSafeAreaInsets(this.scene);
         const usableWidth = width - safe.left - safe.right;
-        const scale = Math.min(1, Math.max(0.72, usableWidth / 400));
+        const usableHeight = height - safe.top - safe.bottom;
+        // The pad needs about 250 game pixels vertically (skill buttons above
+        // attack). Fit against both axes so short landscape screens do not
+        // push the controls off-screen. Insets and margins below use this same
+        // game-space scale, which keeps the visible edge consistent at any size.
+        const scale = Math.min(1, usableWidth / 400, usableHeight / 360);
         // Keep the joystick's visible and interactive area away from the screen edge,
         // where browser safe areas and rounded phone corners make touches unreliable.
         const stickCenterX = safe.left + Math.min(usableWidth * 0.22, 130 * scale) + 18 * scale;
-        this.movementContainer?.setScale(scale).setPosition(stickCenterX - 144 * scale, height - 110 - safe.bottom - 85 * scale);
-        this.container?.setScale(scale).setPosition(width - 28 - safe.right, height - 105 - safe.bottom);
+        const stickCenterY = height - safe.bottom - 74 * scale;
+        this.movementContainer?.setScale(scale).setPosition(stickCenterX - 144 * scale, stickCenterY - 85 * scale);
+        // The rightmost skill button reaches 36px from the container origin
+        // including its glow and hit area, so reserve at least that much room.
+        this.container?.setScale(scale).setPosition(width - 40 * scale - safe.right, height - 58 * scale - safe.bottom);
         const pageLayout = getUILayout(this.scene);
         if (this.pageContainer) {
             const mapSize = this.scene.minimapUI?.mobileExpanded
