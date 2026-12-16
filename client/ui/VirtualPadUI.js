@@ -8,6 +8,9 @@ import { ITEMS } from '../data/items.js';
 import { getSkillCooldownMs, getSkillMpCost } from '../systems/combat.js';
 import { getSafeAreaInsets } from '../utils/safeArea.js';
 import { setCircleHitArea } from '../utils/hitArea.js';
+
+const VIRTUAL_CONTROLS_DEPTH = 1600;
+const VIRTUAL_CONTROLS_CHILD_DEPTH = VIRTUAL_CONTROLS_DEPTH + 1;
 export default class VirtualPadUI {
     constructor(scene) {
         this.scene = scene;
@@ -22,12 +25,12 @@ export default class VirtualPadUI {
         // Keep touch UI in an isolated screen-space root. Every interactive
         // object is pinned individually (including nested button children),
         // so Phaser's hit test and rendering use the same camera transform.
-        this.container = this.scene.add.container(0, 0).setScrollFactor(0).setDepth(150000);
+        this.container = this.scene.add.container(0, 0).setScrollFactor(0).setDepth(VIRTUAL_CONTROLS_DEPTH);
         pinToScreen(this.container);
         getUILayout(this.scene).register('virtualPad', this.container);
 
         this.scene.touchMovement = { x: 0, y: 0 };
-        this.movementContainer = this.scene.add.container(0, 0).setScrollFactor(0).setDepth(150000);
+        this.movementContainer = this.scene.add.container(0, 0).setScrollFactor(0).setDepth(VIRTUAL_CONTROLS_DEPTH);
         pinToScreen(this.movementContainer);
         getUILayout(this.scene).register('virtualDpad', this.movementContainer);
         this.createJoystick();
@@ -46,7 +49,7 @@ export default class VirtualPadUI {
         this.createSkillButton(-40, -195, '3', 2);
         this.createSkillButton(-5, -110, '4', 3);
 
-        this.pageContainer = this.scene.add.container(0, 0).setScrollFactor(0).setDepth(150000);
+        this.pageContainer = this.scene.add.container(0, 0).setScrollFactor(0).setDepth(VIRTUAL_CONTROLS_DEPTH);
         pinToScreen(this.pageContainer);
         getUILayout(this.scene).register('mobileSkillPages', this.pageContainer);
         const pageBg = this.scene.add.rectangle(56, 18, 112, 36, 0x101c2b, 0.78).setStrokeStyle(1, 0x9fcfff, 0.55);
@@ -54,7 +57,7 @@ export default class VirtualPadUI {
         this.createActionButton(18, 18, '◀', '#9fcfff', () => this.changeSkillPage(-1), 'Previous skills', {}, this.pageContainer, 15);
         this.skillPageText = this.scene.add.text(56, 18, '1/2', {
             fontSize: '13px', color: '#ffffff', fontFamily: UI_FONT, stroke: '#000000', strokeThickness: 3
-        }).setOrigin(0.5).setScrollFactor(0).setDepth(150001);
+        }).setOrigin(0.5).setScrollFactor(0).setDepth(VIRTUAL_CONTROLS_CHILD_DEPTH);
         this.pageContainer.add(this.skillPageText);
         this.createActionButton(94, 18, '▶', '#9fcfff', () => this.changeSkillPage(1), 'Next skills', {}, this.pageContainer, 15);
         this.pageContainer.setVisible(false);
