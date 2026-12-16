@@ -18,6 +18,9 @@ export default class VirtualPadUI {
 
     createUI() {
         // Position is managed by UILayoutManager (bottom-right, stacked above the skill dial)
+        // Keep touch UI in an isolated screen-space root. Every interactive
+        // object is pinned individually (including nested button children),
+        // so Phaser's hit test and rendering use the same camera transform.
         this.container = this.scene.add.container(0, 0).setScrollFactor(0).setDepth(150000);
         pinToScreen(this.container);
         getUILayout(this.scene).register('virtualPad', this.container);
@@ -309,16 +312,19 @@ export default class VirtualPadUI {
             btn.add(hint);
         }
         btn.setName(name);
-        btn.setSize(radius * 2, radius * 2);
-        // Match the visible outer glow so touch feedback and the clickable area share an edge.
-        btn.setInteractive(new Phaser.Geom.Circle(0, 0, radius + 6), Phaser.Geom.Circle.Contains);
+        // The transparent child is the actual input object. Phaser's debug
+        // outline and hit testing then share the same local-to-world transform
+        // as the drawn circle, including container scale and screen pinning.
+        const hitTarget = this.scene.add.circle(0, 0, radius + 6, 0xffffff, 0)
+            .setInteractive(new Phaser.Geom.Circle(0, 0, radius + 6), Phaser.Geom.Circle.Contains);
+        btn.add(hitTarget);
         const idleAlpha = name === 'Basic attack' ? 0.78 : 0.3;
         this.actionButtons.push({ btn, bg, handlers, tint, idleAlpha });
         btn._buttonBg = bg;
         btn._labelText = txt;
         btn._outerGlow = outerGlow;
 
-        btn.on('pointerdown', pointer => {
+        hitTarget.on('pointerdown', pointer => {
             // Ignore a second finger landing on the same button while it is held.
             if (btn._pressed) return;
             btn._pressed = true;
@@ -328,7 +334,7 @@ export default class VirtualPadUI {
             bg.setFillStyle(tint, 0.86);
             action();
         });
-        btn.on('pointerup', pointer => {
+        hitTarget.on('pointerup', pointer => {
             // Phaser emits pointerup for each active touch to every interactive
             // object. Only the finger that pressed this button may release it.
             if (!btn._pressed || btn._pointerId !== pointer.id) return;
@@ -338,7 +344,7 @@ export default class VirtualPadUI {
             bg.setFillStyle(tint, idleAlpha);
             if (handlers.onRelease) handlers.onRelease();
         });
-        btn.on('pointerout', (pointer) => {
+        hitTarget.on('pointerout', (pointer) => {
             if (btn._pressed && btn._pointerId !== pointer.id) return;
             bg.setFillStyle(tint, idleAlpha);
             // 指を離した時にも pointerout が来るので、まだ押したまま外へ出た時だけ中断扱いにする
@@ -350,6 +356,7 @@ export default class VirtualPadUI {
             }
         });
 
+        pinToScreen(btn);
         target.add(btn);
         return btn;
     }
