@@ -164,8 +164,9 @@ export default class SkillManagerUI extends BaseWindowUI {
         this.listMaskShape.fillStyle(0xffffff);
         const top = height / 2 - 80;
         const bottom = height - 65;
-        this.listMaskShape.fillRect(width / 2 - panelWidth / 2 + 20, top,
+        this.listViewport = new Phaser.Geom.Rectangle(width / 2 - panelWidth / 2 + 20, top,
             Math.max(0, panelWidth - 40), Math.max(0, bottom - top));
+        this.listMaskShape.fillRectShape(this.listViewport);
         if (this.activeSkillsContainer) this.activeSkillsContainer.setY(-panelHeight / 2 + 125);
         if (this.activeSkillsContainer) {
             const slotScale = this.scene.isMobile ? Math.min(1, (width - 24) / (TOTAL_SKILL_SLOTS * 76)) : 1;
@@ -176,6 +177,22 @@ export default class SkillManagerUI extends BaseWindowUI {
             this.listContainer.setScale(listScale);
         }
         if (this.guidanceText) this.guidanceText.setY(panelHeight / 2 - 30);
+    }
+
+    /**
+     * 一覧内のボタン用の当たり判定。
+     * マスクは描画を隠すだけで入力は遮らないため、表示範囲の外では反応させない。
+     */
+    setListHitArea(target) {
+        const area = new Phaser.Geom.Rectangle(0, 0, target.width, target.height);
+        const screenPoint = new Phaser.Math.Vector2();
+        target.setInteractive(area, (shape, x, y, gameObject) => {
+            if (!Phaser.Geom.Rectangle.Contains(shape, x, y)) return false;
+            gameObject.getWorldTransformMatrix().transformPoint(
+                x - gameObject.displayOriginX, y - gameObject.displayOriginY, screenPoint);
+            return this.listViewport.contains(screenPoint.x, screenPoint.y);
+        });
+        target.input.cursor = 'pointer';
     }
 
     open() {
@@ -453,9 +470,8 @@ export default class SkillManagerUI extends BaseWindowUI {
                     fontSize: '11px', fontFamily: UI_FONT, color: '#ffffff'
                 }).setOrigin(0.5);
 
-                const detailHit = this.scene.add.rectangle(165, 0, 90, 28, 0x000000, 0)
-                    .setInteractive();
-                detailHit.input.cursor = 'pointer';
+                const detailHit = this.scene.add.rectangle(165, 0, 90, 28, 0x000000, 0);
+                this.setListHitArea(detailHit);
                 detailHit.on('pointerover', () => {
                     detailBtn.clear();
                     detailBtn.fillStyle(0x2a5a90, 1);
@@ -534,9 +550,8 @@ export default class SkillManagerUI extends BaseWindowUI {
                     fontSize: '9px', color: '#aaaaaa', wordWrap: { width: 255 }, maxLines: 1
                 });
                 const detailBg = this.scene.add.rectangle(210, 22, 64, 22, 0x244b72, 1)
-                    .setStrokeStyle(1, 0x78baff, 1)
-                    .setInteractive();
-                detailBg.input.cursor = 'pointer';
+                    .setStrokeStyle(1, 0x78baff, 1);
+                this.setListHitArea(detailBg);
                 const detailText = this.scene.add.text(210, 22, '詳細', {
                     fontSize: '10px', fontFamily: UI_FONT, color: '#ffffff'
                 }).setOrigin(0.5);
@@ -593,9 +608,8 @@ export default class SkillManagerUI extends BaseWindowUI {
                     const nextLv = skillLevel + 1;
                     const upCost = baseCostVal * nextLv * nextLv;
                     // 次回コストをボタン内に表示し、右側のセット案内とは別領域に置く。
-                    const lvUpBtn = this.scene.add.rectangle(110, 0, 130, 30, 0x00aa00)
-                        .setInteractive();
-                    lvUpBtn.input.cursor = 'pointer';
+                    const lvUpBtn = this.scene.add.rectangle(110, 0, 130, 30, 0x00aa00);
+                    this.setListHitArea(lvUpBtn);
                     const lvUpTxt = this.scene.add.text(110, 0, `Lv.UP: ${upCost} EXP`, { fontSize: '11px', color: '#ffffff', fontFamily: UI_FONT }).setOrigin(0.5);
                     lvUpBtn.on('pointerover', () => lvUpBtn.setFillStyle(0x00ff00));
                     lvUpBtn.on('pointerout', () => lvUpBtn.setFillStyle(0x00aa00));
@@ -621,9 +635,8 @@ export default class SkillManagerUI extends BaseWindowUI {
             this.listContainer.add(container);
 
             // インタラクティブ化 (全アイテム共通)
-            const itemHitArea = this.scene.add.rectangle(0, 0, 600, 60, 0x000000, 0)
-                .setInteractive();
-            itemHitArea.input.cursor = 'pointer';
+            const itemHitArea = this.scene.add.rectangle(0, 0, 600, 60, 0x000000, 0);
+            this.setListHitArea(itemHitArea);
             container.add(itemHitArea);
             container.sendToBack(itemHitArea);
             container.sendToBack(bg);
@@ -641,6 +654,7 @@ export default class SkillManagerUI extends BaseWindowUI {
                     return;
                 }
                 this.selectedIndex = index;
+                this._mobileSkillSelection = this.listItems[index]?.isUnlocked ? index : null;
                 this.updateSelection();
                 this.handleAction();
             });
