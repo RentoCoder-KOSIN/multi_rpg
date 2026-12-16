@@ -37,6 +37,11 @@ function findFacilityObjects(scene) {
         .flatMap((n) => scene.map.getObjectLayer(n)?.objects || []);
 }
 
+/** プレイヤーが今いる施設。どこにもいなければ undefined。 */
+export function getActiveFacility(scene) {
+    return scene.facilityZones?.find(facility => facility.isPlayerInside());
+}
+
 export function setupFacilities(scene) {
     const objects = findFacilityObjects(scene);
     scene.facilityZones = [];
@@ -104,8 +109,10 @@ export function setupFacilities(scene) {
 
             if (Phaser.Input.Keyboard.JustDown(key)) {
                 trigger();
-            } else if (!ui.isOpen && scene.time.now - facility.lastPromptAt > FACILITY_PROMPT_INTERVAL_MS) {
-                scene.notificationUI?.show(resolve(type.prompt, text, props), 'info', 2000);
+            } else if (!isAnyWindowOpen(scene) && scene.time.now - facility.lastPromptAt > FACILITY_PROMPT_INTERVAL_MS) {
+                // スマホにはEキーがないので、画面のボタンを案内する
+                const prompt = resolve(type.prompt, text, props);
+                scene.notificationUI?.show(scene.isMobile ? prompt.replace('[E]', '「OPEN」ボタンで') : prompt, 'info', 2000);
                 facility.lastPromptAt = scene.time.now;
             }
         });
@@ -119,6 +126,7 @@ export function setupFacilities(scene) {
             });
         }
 
-        scene.facilityZones.push({ ...facility, area, sign });
+        const isPlayerInside = () => scene.time.now - facility.lastOverlapAt < 200;
+        scene.facilityZones.push({ ...facility, area, sign, trigger, isPlayerInside });
     });
 }

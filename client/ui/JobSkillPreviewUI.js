@@ -50,6 +50,7 @@ export default class JobSkillPreviewUI extends BaseWindowUI {
             panelWidth - 30,
             panelHeight - 160
         );
+        this.fitMask(this.maskShape);
         const mask = this.maskShape.createGeometryMask();
         this.maskShape.setVisible(false);
         this.listContainer.setMask(mask);

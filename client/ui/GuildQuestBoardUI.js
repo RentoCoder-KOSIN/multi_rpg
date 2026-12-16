@@ -54,6 +54,7 @@ export default class GuildQuestBoardUI extends BaseWindowUI {
         this.maskShape.fillStyle(0xffffff);
         this.maskShape.fillRect(sceneWidth / 2 - panelWidth / 2 + 20, sceneHeight / 2 - 150, panelWidth - 40, 320);
         this.maskShape.setVisible(false);
+        this.fitMask(this.maskShape);
         const mask = this.maskShape.createGeometryMask();
 
         this.listContainer = this.scene.add.container(0, 0);

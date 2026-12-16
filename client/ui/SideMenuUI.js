@@ -84,7 +84,11 @@ export default class SideMenuUI {
         this.container.add(this.toggleBtn);
 
         if (this.scene.isMobile) {
-            this.createDockButton(-68, '💬', 'CHAT', 0xc080ff, () => this.scene.chatUI?.toggle());
+            this.chatButton = this.createDockButton(-68, '💬', 'CHAT', 0xc080ff, () => this.scene.chatUI?.toggle());
+            this.chatBadge = this.scene.add.text(16, -18, '', {
+                fontSize: '10px', color: '#ffffff', backgroundColor: '#e94560', padding: { x: 4, y: 1 }
+            }).setOrigin(0.5).setVisible(false);
+            this.chatButton.add(this.chatBadge);
             this.talkButton = this.createDockButton(68, '✦', 'TALK', 0xffd45c, () => this.scene.handleInteraction?.());
             this.setTalkAvailable(false);
         }
@@ -136,8 +140,15 @@ export default class SideMenuUI {
         return btn;
     }
 
-    setTalkAvailable(available) {
+    setChatBadge(count) {
+        this.chatBadge?.setText(count > 99 ? '99+' : String(count)).setVisible(count > 0);
+    }
+
+    /** 右側の操作ボタン。NPCの近くでは TALK、施設の中では OPEN になる。 */
+    setTalkAvailable(available, label = 'TALK') {
         if (!this.talkButton) return;
+        const caption = this.talkButton.list[2];
+        if (caption.text !== label) caption.setText(label);
         const visible = !!available;
         this.talkButton.setVisible(visible);
         if (this.talkButton.input) this.talkButton.input.enabled = visible;

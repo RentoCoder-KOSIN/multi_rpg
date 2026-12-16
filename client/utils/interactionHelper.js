@@ -1,3 +1,4 @@
+import { getActiveFacility } from '../scenes/base/facilities.js';
 export function updateNPCInteraction(scene, {
     player,
     npcs,
@@ -26,7 +27,8 @@ export function updateNPCInteraction(scene, {
     const shouldShow = nearNPC && !dialogue.isTalking;
     // Keep the mobile talk shortcut in sync with the same range/state used by
     // the desktop interaction prompt and keyboard interaction.
-    scene.sideMenuUI?.setTalkAvailable(shouldShow);
+    const inFacility = !!getActiveFacility(scene);
+    scene.sideMenuUI?.setTalkAvailable(shouldShow || inFacility, !shouldShow && inFacility ? 'OPEN' : 'TALK');
     interactText.setVisible(shouldShow);
     if (interactBg) {
         interactBg.setVisible(shouldShow);

@@ -105,10 +105,22 @@ export default class BaseWindowUI {
         });
     }
 
+    getFitScale(screenWidth = this.scene.scale.width, screenHeight = this.scene.scale.height) {
+        if (this.fullScreen) return 1;
+        const scale = Math.min(1, (screenWidth - 16) / this.config.width, (screenHeight - 16) / this.config.height);
+        return Math.max(0.35, scale);
+    }
+
+    // 画面中央基準で作った一覧マスクを、ウィンドウと同じ倍率に縮める
+    fitMask(maskShape) {
+        const { width, height } = this.scene.scale;
+        const scale = this.getFitScale();
+        maskShape.setScale(scale).setPosition(width / 2 * (1 - scale), height / 2 * (1 - scale));
+    }
+
     fitWindowToScreen(screenWidth, screenHeight) {
         if (!this.container || this.fullScreen) return;
-        const scale = Math.min(1, (screenWidth - 16) / this.config.width, (screenHeight - 16) / this.config.height);
-        this.container.setScale(Math.max(0.35, scale));
+        this.container.setScale(this.getFitScale(screenWidth, screenHeight));
     }
 
     drawBackground(width, height) {
@@ -167,17 +179,17 @@ export default class BaseWindowUI {
         if (this.scene.player?.body) this.scene.player.setVelocity(0, 0);
 
         // Open Animation
-        this.container.setScale(0.8);
+        const fitScale = this.getFitScale();
+        this.container.setScale(fitScale * 0.8);
         this.container.setAlpha(0);
         this.scene.tweens.add({
             targets: this.container,
-            scale: 1,
+            scale: fitScale,
             alpha: 1,
             duration: 200,
             ease: 'Back.easeOut',
             onComplete: () => {
-                // Ensure scale is exactly 1.0 to prevent hit area offset
-                this.container.setScale(1.0);
+                this.container.setScale(fitScale);
                 this.updateInteractiveAreas();
             }
         });
@@ -193,7 +205,7 @@ export default class BaseWindowUI {
         // Animation before hide
         this.scene.tweens.add({
             targets: this.container,
-            scale: 0.9,
+            scale: this.getFitScale() * 0.9,
             alpha: 0,
             duration: 150,
             ease: 'Power2.easeIn',

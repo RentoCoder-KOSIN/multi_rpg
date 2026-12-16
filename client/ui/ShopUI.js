@@ -6,6 +6,7 @@ import BaseWindowUI from "./BaseWindowUI.js";
 import { areEffectsEnabled } from "../utils/effectsSettings.js";
 import { collectElementStats, resistKey, damageKey, getElementName } from "../data/elements.js";
 import { entryId, entryCount, removableCount, removeFromInventory, unitSellPrice } from "../utils/inventoryOps.js";
+import { setClippedHitArea } from '../utils/hitArea.js';
 
 // 装備statsから属性ごとの表示文言を作る（属性を追加してもここは書き換え不要）
 function elementStatParts(stats, keyFn, format) {
@@ -115,6 +116,9 @@ function summarizeItemStats(item) {
 
 const BUY_STACK_CAP = 99; // 1回の購入で買える上限個数
 
+const ROW_SPACING = 74;
+const DRAG_THRESHOLD = 8;
+
 export default class ShopUI extends BaseWindowUI {
     constructor(scene) {
         super(scene, {
@@ -191,12 +195,14 @@ export default class ShopUI extends BaseWindowUI {
         this.container.add([this.filterToggleBg, this.filterToggleText]);
 
         // マスクエリア
-        const { width: sceneWidth, height: sceneHeight } = this.scene.scale;
         const maskShape = this.scene.add.graphics();
         maskShape.setScrollFactor(0);
-        maskShape.fillStyle(0xffffff);
-        maskShape.fillRect(sceneWidth / 2 - panelWidth / 2 + 20, sceneHeight / 2 - 165, panelWidth - 40, 290);
         maskShape.setVisible(false);
+        this.listMaskShape = maskShape;
+        this.updateListViewport();
+        const onResize = () => this.updateListViewport();
+        this.scene.scale.on('resize', onResize);
+        this.scene.events.once('shutdown', () => this.scene.scale.off('resize', onResize));
         const mask = maskShape.createGeometryMask();
 
         this.itemListContainer = this.scene.add.container(0, 0);
@@ -204,6 +210,7 @@ export default class ShopUI extends BaseWindowUI {
         this.container.add(this.itemListContainer);
 
         this.createModeSelectPanel();
+        this.setupDragScroll();
 
         // キーボード登録
         this.scene.input.keyboard.on('keydown', (event) => {
@@ -308,7 +315,41 @@ export default class ShopUI extends BaseWindowUI {
         this.updateTitle();
         this.updateGold();
         // 開いた瞬間に「買う / 売る」を選ばせる
+        this.updateListViewport();
         this.setMode('select');
+    }
+
+    // 一覧の表示範囲（画面座標）。ウィンドウの縮小率に合わせる
+    updateListViewport() {
+        if (!this.listMaskShape) return;
+        const { width, height } = this.scene.scale;
+        const scale = this.getFitScale();
+        const listWidth = (this.config.width - 40) * scale;
+        this.listViewport = new Phaser.Geom.Rectangle(
+            width / 2 - listWidth / 2, height / 2 - 165 * scale, listWidth, 290 * scale);
+        this.listMaskShape.clear().fillStyle(0xffffff).fillRectShape(this.listViewport);
+    }
+
+    // 指やマウスのドラッグで一覧をスクロールする
+    setupDragScroll() {
+        let drag = null;
+        const onDown = pointer => {
+            if (!this.isOpen || this.mode === 'select' || this.scene.quantityDialog?.isBlocking()) return;
+            if (!this.listViewport.contains(pointer.x, pointer.y)) return;
+            this.scene.tweens.killTweensOf(this.itemListContainer);
+            drag = { id: pointer.id, startY: pointer.y, listY: this.itemListContainer.y };
+        };
+        const onMove = pointer => {
+            if (!drag || drag.id !== pointer.id || !pointer.isDown) return;
+            const delta = pointer.y - drag.startY;
+            if (Math.abs(delta) <= DRAG_THRESHOLD) return;
+            const minY = -Math.max(0, this.items.length * ROW_SPACING - 290);
+            this.itemListContainer.y = Phaser.Math.Clamp(drag.listY + delta / this.container.scaleY, minY, 0);
+        };
+        const onUp = pointer => { if (drag?.id === pointer.id) drag = null; };
+        const events = [['gameobjectdown', (pointer) => onDown(pointer)], ['pointermove', onMove], ['pointerup', onUp]];
+        events.forEach(([name, handler]) => this.scene.input.on(name, handler));
+        this.scene.events.once('shutdown', () => events.forEach(([name, handler]) => this.scene.input.off(name, handler)));
     }
 
     updateTitle() {
@@ -399,7 +440,7 @@ export default class ShopUI extends BaseWindowUI {
     // 行を1つ描く。row.action は 'BUY' / 'SELL'。price は1個あたり。
     addRow(item, index, { price, nameSuffix = '', action }) {
         const startY = -120;
-        const spacing = 74; // ステータス行を追加したため、以前(70)より少し広げる
+        const spacing = ROW_SPACING; // ステータス行を追加したため、以前(70)より少し広げる
         const playerLevel = this.scene.player?.stats?.level || 1;
         const y = startY + (index * spacing);
         const box = this.scene.add.container(0, y);
@@ -438,9 +479,14 @@ export default class ShopUI extends BaseWindowUI {
 
         // インタラクティブ化 (タップ対応)
         box.setSize(540, 64);
-        box.setInteractive({ useHandCursor: true });
-        box.on('pointerdown', () => {
-            if (this.scene.quantityDialog?.isBlocking()) return;
+        setClippedHitArea(box, () => this.listViewport);
+        let pressedId = null;
+        box.on('pointerdown', pointer => { pressedId = pointer.id; });
+        // 指を離した時に決定する（スクロール操作で誤って売買しないように）
+        box.on('pointerup', pointer => {
+            if (pressedId !== pointer.id) return;
+            pressedId = null;
+            if (pointer.getDistance() > DRAG_THRESHOLD || this.scene.quantityDialog?.isBlocking()) return;
             this.selectedIndex = index;
             this.updateSelection();
             this.activateSelected();

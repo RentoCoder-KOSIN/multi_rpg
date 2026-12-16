@@ -245,3 +245,51 @@ canvas {
 @media (pointer: coarse) {
     #game-root, canvas { touch-action: none; overscroll-behavior: contain; }
 }
+
+/* ===== チャット ===== */
+.chat-layer { position: fixed; z-index: 20; pointer-events: none; overflow: hidden; font-family: sans-serif; color: #fff; }
+.chat-layer [hidden] { display: none !important; }
+.chat-layer button, .chat-layer input, .chat-panel { pointer-events: auto; }
+.chat-layer button { border: 0; cursor: pointer; color: inherit; }
+
+.chat-hud {
+    position: absolute; left: max(8px, env(safe-area-inset-left)); bottom: 56px;
+    width: min(320px, 42%); padding: 6px 8px; text-align: left;
+    background: rgba(8, 14, 30, 0.55); border-radius: 8px;
+}
+.is-touch .chat-hud { bottom: calc(150px + env(safe-area-inset-bottom)); }
+.chat-hud.is-new { animation: chat-flash 1.2s ease-out; }
+@keyframes chat-flash { 0%, 40% { background: rgba(123, 77, 180, 0.95); } }
+.chat-hud-log { display: block; }
+.chat-hud .chat-line { display: block; font-size: 12px; line-height: 17px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 1px 2px #000; }
+.is-short .chat-hud .chat-line:nth-last-child(n + 4) { display: none; }
+.chat-hud > .chat-badge { position: absolute; top: -8px; right: -8px; }
+.chat-empty { color: #b9c2dd; }
+.is-open .chat-hud { display: none; }
+
+.chat-panel {
+    position: absolute; top: 0; bottom: 0; left: 0; width: min(380px, 85%);
+    display: flex; flex-direction: column;
+    background: rgba(12, 18, 38, 0.95); border-right: 2px solid #7b4db4;
+    padding-left: env(safe-area-inset-left);
+}
+.chat-tabs { display: flex; gap: 4px; padding: 8px; }
+.chat-layer .chat-tab { min-height: 40px; padding: 0 16px; border-radius: 8px; background: #232c4a; }
+.chat-layer .chat-tab.is-active { background: #7b4db4; font-weight: bold; }
+.chat-layer .chat-close { margin-left: auto; min-width: 40px; background: none; font-size: 20px; }
+.chat-badge { display: inline-block; min-width: 18px; margin-left: 6px; padding: 0 5px; border-radius: 9px; background: #e94560; font-size: 11px; line-height: 18px; text-align: center; }
+.chat-list { flex: 1; min-height: 0; overflow-y: auto; list-style: none; padding: 4px 10px; overscroll-behavior: contain; touch-action: pan-y; user-select: text; }
+.chat-list .chat-line { margin-bottom: 6px; font-size: 14px; line-height: 1.5; overflow-wrap: anywhere; }
+.chat-tag { display: inline-block; margin-right: 5px; padding: 0 4px; border-radius: 4px; background: #3b4a7a; font-size: 10px; }
+.chat-line--party .chat-tag { background: #1f7a52; }
+.chat-line--party .chat-text { color: #9dffc9; }
+.chat-name { color: #ffd966; }
+.chat-form { display: flex; gap: 6px; padding: 8px; }
+.chat-input { flex: 1; min-width: 0; height: 40px; padding: 0 10px; border: 1px solid #56628f; border-radius: 8px; background: #fff; color: #111; font-size: 16px; }
+.chat-layer .chat-send { min-width: 64px; border-radius: 8px; background: #7b4db4; }
+/* スマホはキーボードに隠れないよう、入力欄をログより上に置く */
+.is-touch .chat-form { order: 1; }
+.is-touch .chat-tabs { order: 0; }
+.is-touch .chat-list { order: 2; }
+/* チャットを開いている間は、閉じるボタンに重ならないよう情報通知を隠す（招待などの操作付き通知は残す） */
+body:has(.chat-layer.is-open) .mobile-notification:not(.has-actions) { display: none; }

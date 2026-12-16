@@ -46,7 +46,6 @@ export function registerNetworkCallbacks(scene) {
     net.setCallback('onPartyError', (message) => scene.notificationUI?.show(message, 'error'));
     net.setCallback('onChatMessage', (data) => {
         scene.chatUI?.addMessage(data);
-        if (!scene.chatUI?.isOpen) scene.notificationUI?.show(`[${data.channel === 'party' ? 'TEAM' : 'ALL'}] ${data.fromName}: ${data.text}`, 'info');
     });
 
     // 無限の深淵（パーティー）。階層の進行は scene.abyssManager（深淵のマップだけに存在）が処理する

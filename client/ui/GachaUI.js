@@ -424,6 +424,7 @@ export default class GachaUI extends BaseWindowUI {
         maskShape.fillStyle(0xffffff);
         maskShape.fillRect(sceneWidth / 2 - 310, sceneHeight / 2 - 75, 620, 205);
         maskShape.setVisible(false);
+        this.fitMask(maskShape);
         const mask = maskShape.createGeometryMask();
 
         this.listInnerContainer = this.scene.add.container(0, 0);

@@ -7,6 +7,7 @@ import JobSkillPreviewUI from "./JobSkillPreviewUI.js";
 import { TOTAL_SKILL_SLOTS } from "../gameConstants.js";
 import { ELEMENT_INFO } from "../data/elements.js";
 import { ITEMS } from "../data/items.js";
+import { setClippedHitArea } from '../utils/hitArea.js';
 
 const DIGIT_CODES = ['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Digit6', 'Digit7', 'Digit8'].slice(0, TOTAL_SKILL_SLOTS);
 
@@ -177,22 +178,6 @@ export default class SkillManagerUI extends BaseWindowUI {
             this.listContainer.setScale(listScale);
         }
         if (this.guidanceText) this.guidanceText.setY(panelHeight / 2 - 30);
-    }
-
-    /**
-     * 一覧内のボタン用の当たり判定。
-     * マスクは描画を隠すだけで入力は遮らないため、表示範囲の外では反応させない。
-     */
-    setListHitArea(target) {
-        const area = new Phaser.Geom.Rectangle(0, 0, target.width, target.height);
-        const screenPoint = new Phaser.Math.Vector2();
-        target.setInteractive(area, (shape, x, y, gameObject) => {
-            if (!Phaser.Geom.Rectangle.Contains(shape, x, y)) return false;
-            gameObject.getWorldTransformMatrix().transformPoint(
-                x - gameObject.displayOriginX, y - gameObject.displayOriginY, screenPoint);
-            return this.listViewport.contains(screenPoint.x, screenPoint.y);
-        });
-        target.input.cursor = 'pointer';
     }
 
     open() {
@@ -471,7 +456,7 @@ export default class SkillManagerUI extends BaseWindowUI {
                 }).setOrigin(0.5);
 
                 const detailHit = this.scene.add.rectangle(165, 0, 90, 28, 0x000000, 0);
-                this.setListHitArea(detailHit);
+                setClippedHitArea(detailHit, () => this.listViewport);
                 detailHit.on('pointerover', () => {
                     detailBtn.clear();
                     detailBtn.fillStyle(0x2a5a90, 1);
@@ -551,7 +536,7 @@ export default class SkillManagerUI extends BaseWindowUI {
                 });
                 const detailBg = this.scene.add.rectangle(210, 22, 64, 22, 0x244b72, 1)
                     .setStrokeStyle(1, 0x78baff, 1);
-                this.setListHitArea(detailBg);
+                setClippedHitArea(detailBg, () => this.listViewport);
                 const detailText = this.scene.add.text(210, 22, '詳細', {
                     fontSize: '10px', fontFamily: UI_FONT, color: '#ffffff'
                 }).setOrigin(0.5);
@@ -609,7 +594,7 @@ export default class SkillManagerUI extends BaseWindowUI {
                     const upCost = baseCostVal * nextLv * nextLv;
                     // 次回コストをボタン内に表示し、右側のセット案内とは別領域に置く。
                     const lvUpBtn = this.scene.add.rectangle(110, 0, 130, 30, 0x00aa00);
-                    this.setListHitArea(lvUpBtn);
+                    setClippedHitArea(lvUpBtn, () => this.listViewport);
                     const lvUpTxt = this.scene.add.text(110, 0, `Lv.UP: ${upCost} EXP`, { fontSize: '11px', color: '#ffffff', fontFamily: UI_FONT }).setOrigin(0.5);
                     lvUpBtn.on('pointerover', () => lvUpBtn.setFillStyle(0x00ff00));
                     lvUpBtn.on('pointerout', () => lvUpBtn.setFillStyle(0x00aa00));
@@ -636,7 +621,7 @@ export default class SkillManagerUI extends BaseWindowUI {
 
             // インタラクティブ化 (全アイテム共通)
             const itemHitArea = this.scene.add.rectangle(0, 0, 600, 60, 0x000000, 0);
-            this.setListHitArea(itemHitArea);
+            setClippedHitArea(itemHitArea, () => this.listViewport);
             container.add(itemHitArea);
             container.sendToBack(itemHitArea);
             container.sendToBack(bg);

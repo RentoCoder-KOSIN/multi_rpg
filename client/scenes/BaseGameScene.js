@@ -16,6 +16,7 @@ import { updateEnemyDebugUI, drawEnemyAttackRanges } from '../utils/enemyDebug.j
 import { isAnyWindowOpen } from '../utils/uiState.js';
 import { createPlayerAnimations } from '../animations/playerAnimations.js';
 import ShopUI from '../ui/ShopUI.js';
+import { getActiveFacility } from './base/facilities.js';
 import QuantityDialogUI from '../ui/QuantityDialogUI.js';
 import { isTeleportUnlocked } from '../utils/questGate.js';
 import InventoryUI from '../ui/InventoryUI.js';
@@ -349,7 +350,12 @@ export default class BaseGameScene extends Phaser.Scene {
             }
         }
 
-        if (targetNPC && this.dialogue && !this.dialogue.isTalking) {
+        if (!targetNPC) {
+            getActiveFacility(this)?.trigger();
+            return;
+        }
+
+        if (this.dialogue && !this.dialogue.isTalking) {
             this.dialogue.startDialogue(targetNPC);
             // Same quest-progress logic as interactionHelper.js
             if (targetNPC.questId) {
