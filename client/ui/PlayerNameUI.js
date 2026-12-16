@@ -58,7 +58,17 @@ export default class PlayerNameUI {
         }
     }
 
+    /**
+     * 破棄済みのテキストへ setText するとPhaser内部で
+     * "Cannot read properties of null (reading 'cut')" になるため、操作前に生存確認する。
+     * シーン再起動後も NetworkManager は旧シーンの nameUI を保持しているので必要。
+     */
+    isAlive() {
+        return !!(this.scene && this.nameText && this.nameText.active && this.nameText.scene);
+    }
+
     updatePosition() {
+        if (!this.isAlive()) return;
         if (!this.player || !this.player.active || !this.scene || !this.scene.cameras) {
             this.setVisible(false);
             return;
@@ -127,6 +137,7 @@ export default class PlayerNameUI {
     }
 
     setVisible(visible) {
+        if (!this.isAlive()) return;
         const hasTitle = !!this.title;
         if (this.titleBg) this.titleBg.setVisible(visible && hasTitle);
         if (this.titleText) this.titleText.setVisible(visible && hasTitle);
@@ -137,6 +148,7 @@ export default class PlayerNameUI {
     }
 
     setTitle(title, color = '#ffff00') {
+        if (!this.isAlive()) return;
         this.title = title;
         this.titleColor = color;
         const hasTitle = !!title;
@@ -155,15 +167,18 @@ export default class PlayerNameUI {
 
     setName(name) {
         this.playerName = name;
+        if (!this.isAlive()) return;
         this.updateText();
     }
 
     updateLevel(level) {
         this.level = level;
+        if (!this.isAlive()) return;
         this.updateText();
     }
 
     updateText() {
+        if (!this.isAlive() || !this.player) return;
         let display = `Lv.${this.level} ${this.playerName}`;
         if (this.playerId) {
             display += `\n(${this.playerId.substring(0, 8)})`;

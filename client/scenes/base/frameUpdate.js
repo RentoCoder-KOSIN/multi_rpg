@@ -121,6 +121,8 @@ export function updateRemotePlayerNameTags(scene) {
         const op = otherPlayers[id];
         if (op && op.active) {
             const playerName = playerNames[id] || `Player ${id.substring(0, 6)}`;
+            // シーン再起動で旧シーンのテキストが破棄されている場合は作り直す
+            if (op.nameUI && !op.nameUI.isAlive()) op.nameUI = null;
             if (!op.nameUI) {
                 op.nameUI = new PlayerNameUI(scene, op, playerName, id, op.activeTitle, op.activeTitleColor);
             } else {
